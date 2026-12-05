@@ -1,1985 +1,556 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en-IN" data-source="live">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>Rainbow Homes - Apartment Maintenance Tracker</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:wght@600;700&display=swap');
-
-        :root {
-            --bg-1: #081c2d;
-            --bg-2: #123a5a;
-            --bg-3: #1a7f8e;
-            --surface: rgba(255, 255, 255, 0.9);
-            --surface-strong: #ffffff;
-            --surface-soft: rgba(255, 255, 255, 0.72);
-            --text: #142033;
-            --muted: #5d6b82;
-            --line: rgba(18, 58, 90, 0.12);
-            --accent: #0ea5a4;
-            --accent-2: #1d4ed8;
-            --accent-3: #f97316;
-            --success: #16a34a;
-            --danger: #dc2626;
-            --radius-xl: 28px;
-            --radius-lg: 22px;
-            --radius-md: 16px;
-            --radius-sm: 12px;
-            --shadow-lg: 0 28px 80px rgba(5, 20, 38, 0.2);
-            --shadow-md: 0 20px 40px rgba(7, 24, 43, 0.12);
-            --shadow-sm: 0 10px 24px rgba(7, 24, 43, 0.08);
-            --transition: 280ms cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        html {
-            scroll-behavior: smooth;
-            -webkit-text-size-adjust: 100%;
-        }
-
-        body {
-            font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
-            color: var(--text);
-            min-height: 100vh;
-            padding: 20px;
-            background:
-                radial-gradient(circle at top left, rgba(29, 78, 216, 0.24), transparent 28%),
-                radial-gradient(circle at top right, rgba(14, 165, 164, 0.24), transparent 30%),
-                linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-3) 100%);
-            overflow-x: hidden;
-        }
-
-        button,
-        select {
-            font: inherit;
-        }
-
-        button {
-            border: 0;
-            background: none;
-            cursor: pointer;
-        }
-
-        .ambient {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            overflow: hidden;
-            z-index: 0;
-        }
-
-        .ambient::before,
-        .ambient::after {
-            content: "";
-            position: absolute;
-            inset: -20%;
-            opacity: 0.55;
-            background-repeat: repeat;
-            mix-blend-mode: screen;
-        }
-
-        .ambient::before {
-            background-image:
-                linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.07) 48%, transparent 52%),
-                linear-gradient(0deg, transparent 0%, rgba(255, 255, 255, 0.04) 48%, transparent 52%);
-            background-size: 220px 220px, 180px 180px;
-            animation: tideLines 18s linear infinite;
-        }
-
-        .ambient::after {
-            background-image:
-                repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 42px),
-                repeating-linear-gradient(155deg, rgba(14, 165, 164, 0.11) 0 1px, transparent 1px 38px);
-            filter: blur(0.5px);
-            animation: driftLines 26s linear infinite reverse;
-        }
-
-        .ambient-orb,
-        .ambient-orb::before,
-        .ambient-orb::after {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(60px);
-            opacity: 0.42;
-            content: "";
-        }
-
-        .ambient-orb {
-            width: 380px;
-            height: 380px;
-            top: 12%;
-            left: -6%;
-            background: rgba(14, 165, 164, 0.34);
-            animation: floatOrb 20s ease-in-out infinite;
-        }
-
-        .ambient-orb::before {
-            width: 280px;
-            height: 280px;
-            top: 180px;
-            left: 1040px;
-            background: rgba(249, 115, 22, 0.22);
-            animation: floatOrb 24s ease-in-out infinite reverse;
-        }
-
-        .ambient-orb::after {
-            width: 320px;
-            height: 320px;
-            top: 480px;
-            left: 420px;
-            background: rgba(59, 130, 246, 0.2);
-            animation: floatOrb 22s ease-in-out infinite;
-        }
-
-        .shell {
-            position: relative;
-            z-index: 1;
-            max-width: 1440px;
-            margin: 0 auto;
-        }
-
-        .app {
-            position: relative;
-            overflow: hidden;
-            border-radius: 34px;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(245, 249, 255, 0.88));
-            box-shadow: var(--shadow-lg);
-            backdrop-filter: blur(22px);
-            animation: riseIn 0.8s var(--transition) both;
-        }
-
-        .hero {
-            position: relative;
-            padding: 34px 34px 28px;
-            overflow: hidden;
-            background:
-                linear-gradient(125deg, rgba(5, 20, 38, 0.78), rgba(18, 58, 90, 0.52)),
-                url('assets/WhatsApp_Image_2026-02-02_at_4.00.03_PM-948e2f35-0afc-47b9-babe-126a1db45e2d.png') center/cover no-repeat;
-            color: #fff;
-        }
-
-        .hero::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background:
-                radial-gradient(circle at 20% 20%, rgba(14, 165, 164, 0.4), transparent 24%),
-                radial-gradient(circle at 80% 35%, rgba(255, 255, 255, 0.14), transparent 22%);
-            animation: pulseGlow 8s ease-in-out infinite;
-        }
-
-        .hero-top,
-        .hero-bottom,
-        .hero-copy {
-            position: relative;
-            z-index: 1;
-        }
-
-        .hero-top {
-            display: flex;
-            justify-content: space-between;
-            gap: 18px;
-            align-items: center;
-            margin-bottom: 32px;
-            flex-wrap: wrap;
-        }
-
-        .hero-badge,
-        .status-pill,
-        .nav-pill,
-        .mobile-jump a {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            border-radius: 999px;
-            padding: 10px 16px;
-            background: rgba(255, 255, 255, 0.12);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            color: inherit;
-            text-decoration: none;
-            transition: transform var(--transition), background var(--transition), border-color var(--transition);
-            backdrop-filter: blur(10px);
-        }
-
-        .hero-badge {
-            font-size: 0.9rem;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            font-weight: 700;
-        }
-
-        .status-pill {
-            font-weight: 700;
-        }
-
-        .status-pill.good {
-            background: rgba(22, 163, 74, 0.18);
-        }
-
-        .status-pill.alert {
-            background: rgba(220, 38, 38, 0.2);
-        }
-
-        .hero-copy {
-            display: grid;
-            grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
-            gap: 28px;
-            align-items: end;
-        }
-
-        .hero-copy h1 {
-            font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
-            font-size: clamp(2.4rem, 4.8vw, 4rem);
-            line-height: 1;
-            letter-spacing: -0.02em;
-            margin-bottom: 0;
-            color: #f3fffd;
-            text-shadow: 0 10px 28px rgba(5, 20, 38, 0.28);
-        }
-
-        .hero-copy p {
-            max-width: 760px;
-            color: rgba(255, 255, 255, 0.86);
-            line-height: 1.7;
-            font-size: 1rem;
-        }
-
-        .hero-stats {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 14px;
-        }
-
-        .hero-stat {
-            padding: 18px;
-            border-radius: 20px;
-            background: rgba(255, 255, 255, 0.12);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            min-height: 110px;
-            transform: translateY(0);
-            transition: transform var(--transition), background var(--transition);
-        }
-
-        .hero-stat:hover {
-            transform: translateY(-4px);
-            background: rgba(255, 255, 255, 0.18);
-        }
-
-        .hero-stat .eyebrow {
-            display: block;
-            font-size: 0.82rem;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            color: rgba(255, 255, 255, 0.72);
-            margin-bottom: 8px;
-        }
-
-        .hero-stat strong {
-            display: block;
-            font-size: 1.3rem;
-            line-height: 1.2;
-        }
-
-        .hero-bottom {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 18px;
-            flex-wrap: wrap;
-            margin-top: 30px;
-        }
-
-        .section-nav {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        .nav-pill:hover,
-        .mobile-jump a:hover,
-        .nav-pill:focus-visible,
-        .mobile-jump a:focus-visible,
-        .month-button:hover,
-        .month-button:focus-visible,
-        .month-chip:hover,
-        .month-chip:focus-visible,
-        .expense-item:hover,
-        .expense-item:focus-visible,
-        .mobile-expense-row:hover,
-        .mobile-expense-row:focus-visible,
-        .summary-card:hover,
-        .mobile-summary-card:hover {
-            transform: translateY(-3px);
-        }
-
-        .nav-pill.is-active {
-            background: rgba(255, 255, 255, 0.26);
-        }
-
-        .content {
-            padding: 28px;
-        }
-
-        .toolbar {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
-            gap: 18px;
-            align-items: center;
-            margin-top: -44px;
-            position: relative;
-            z-index: 3;
-        }
-
-        .toolbar-card {
-            padding: 18px 20px;
-            border-radius: 24px;
-            background: var(--surface);
-            backdrop-filter: blur(16px);
-            box-shadow: var(--shadow-md);
-            border: 1px solid rgba(255, 255, 255, 0.64);
-        }
-
-        .month-panel {
-            display: grid;
-            grid-template-columns: auto minmax(0, 1fr) auto;
-            gap: 16px;
-            align-items: center;
-        }
-
-        .month-meta span,
-        .section-header span,
-        .mobile-section-header span {
-            display: block;
-            font-size: 0.8rem;
-            letter-spacing: 0.08em;
-            color: var(--muted);
-            text-transform: uppercase;
-            margin-bottom: 6px;
-            font-weight: 700;
-        }
-
-        .month-meta strong {
-            display: block;
-            font-size: 1.15rem;
-        }
-
-        .month-controls {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .month-button {
-            width: 46px;
-            height: 46px;
-            border-radius: 14px;
-            background: linear-gradient(135deg, rgba(14, 165, 164, 0.14), rgba(29, 78, 216, 0.12));
-            color: var(--accent-2);
-            font-size: 1.3rem;
-            transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
-        }
-
-        .month-button:hover,
-        .month-chip.is-active,
-        .summary-card::before,
-        .mobile-summary-card::before {
-            box-shadow: 0 10px 24px rgba(29, 78, 216, 0.12);
-        }
-
-        #monthSelect {
-            width: 100%;
-            padding: 16px 18px;
-            border-radius: 16px;
-            border: 1px solid var(--line);
-            background: #fff;
-            color: var(--text);
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8);
-            transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition);
-            appearance: none;
-            background-image: linear-gradient(45deg, transparent 50%, var(--accent-2) 50%), linear-gradient(135deg, var(--accent-2) 50%, transparent 50%);
-            background-position: calc(100% - 22px) calc(50% - 3px), calc(100% - 16px) calc(50% - 3px);
-            background-size: 6px 6px, 6px 6px;
-            background-repeat: no-repeat;
-        }
-
-        #monthSelect:focus {
-            outline: none;
-            border-color: rgba(29, 78, 216, 0.42);
-            box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.08);
-            transform: translateY(-1px);
-        }
-
-        .month-chip-row {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            justify-content: flex-end;
-        }
-
-        .month-chip {
-            padding: 10px 14px;
-            border-radius: 999px;
-            background: #fff;
-            color: var(--muted);
-            border: 1px solid rgba(18, 58, 90, 0.08);
-            transition: transform var(--transition), background var(--transition), color var(--transition), box-shadow var(--transition);
-            font-weight: 700;
-        }
-
-        .month-chip.is-active {
-            background: linear-gradient(135deg, #e0f2fe, #ecfeff);
-            color: var(--accent-2);
-        }
-
-        .desktop-layout,
-        .mobile-layout {
-            margin-top: 26px;
-        }
-
-        .desktop-layout {
-            display: block;
-        }
-
-        .mobile-layout {
-            display: none;
-        }
-
-        .summary-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 18px;
-            margin-bottom: 26px;
-        }
-
-        .summary-card,
-        .mobile-summary-card {
-            position: relative;
-            overflow: hidden;
-            padding: 22px;
-            border-radius: 24px;
-            background: linear-gradient(180deg, #ffffff, #f8fbff);
-            box-shadow: var(--shadow-sm);
-            border: 1px solid rgba(18, 58, 90, 0.06);
-            transition: transform var(--transition), box-shadow var(--transition);
-        }
-
-        .summary-card::before,
-        .mobile-summary-card::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 6px;
-            border-radius: 99px;
-            background: linear-gradient(180deg, var(--accent), var(--accent-2));
-        }
-
-        .summary-card.expensed::before,
-        .mobile-summary-card.expensed::before {
-            background: linear-gradient(180deg, #fb923c, #f97316);
-        }
-
-        .summary-card.balance::before,
-        .mobile-summary-card.balance::before {
-            background: linear-gradient(180deg, #38bdf8, #2563eb);
-        }
-
-        .summary-card h3,
-        .mobile-summary-card h3 {
-            font-size: 0.92rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--muted);
-            margin-bottom: 14px;
-        }
-
-        .amount {
-            font-size: clamp(2rem, 3.4vw, 3rem);
-            font-weight: 800;
-            letter-spacing: -0.04em;
-            line-height: 1;
-            margin-bottom: 10px;
-        }
-
-        .summary-card p,
-        .mobile-summary-card p {
-            color: var(--muted);
-            line-height: 1.6;
-            font-size: 0.95rem;
-        }
-
-        .negative .amount {
-            color: var(--danger);
-        }
-
-        .desktop-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1.3fr) minmax(340px, 0.7fr);
-            gap: 20px;
-            align-items: start;
-            margin-bottom: 24px;
-        }
-
-        .panel {
-            border-radius: 28px;
-            background: linear-gradient(180deg, var(--surface-strong), rgba(248, 251, 255, 0.98));
-            box-shadow: var(--shadow-sm);
-            border: 1px solid rgba(18, 58, 90, 0.06);
-            padding: 24px;
-        }
-
-        .panel + .panel {
-            margin-top: 20px;
-        }
-
-        .section-header,
-        .mobile-section-header {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            align-items: end;
-            margin-bottom: 18px;
-        }
-
-        .section-header h2,
-        .mobile-section-header h2 {
-            font-family: 'Fraunces', serif;
-            font-size: 1.8rem;
-            line-height: 1.05;
-        }
-
-        .section-header p,
-        .mobile-section-header p {
-            color: var(--muted);
-            max-width: 520px;
-            line-height: 1.6;
-            font-size: 0.96rem;
-        }
-
-        .charts-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 18px;
-        }
-
-        .chart-card {
-            position: relative;
-            overflow: hidden;
-            padding: 20px;
-            border-radius: 22px;
-            background: linear-gradient(180deg, #fff, #f8fbff);
-            border: 1px solid rgba(18, 58, 90, 0.06);
-            transition: transform var(--transition), box-shadow var(--transition);
-        }
-
-        .chart-card:hover {
-            transform: translateY(-6px);
-            box-shadow: var(--shadow-md);
-        }
-
-        .chart-card h3 {
-            font-size: 1.05rem;
-            margin-bottom: 14px;
-        }
-
-        .chart-card p {
-            color: var(--muted);
-            line-height: 1.5;
-            font-size: 0.92rem;
-            margin-bottom: 16px;
-        }
-
-        .chart-wrap {
-            position: relative;
-            height: 320px;
-        }
-
-        .insight-card {
-            background: linear-gradient(180deg, #f9fcff, #ffffff);
-        }
-
-        .insight-stack {
-            display: grid;
-            gap: 14px;
-        }
-
-        .insight-tile {
-            padding: 18px;
-            border-radius: 18px;
-            background: rgba(14, 165, 164, 0.06);
-            border: 1px solid rgba(14, 165, 164, 0.08);
-            transition: transform var(--transition), background var(--transition);
-        }
-
-        .insight-tile:nth-child(2) {
-            background: rgba(29, 78, 216, 0.05);
-            border-color: rgba(29, 78, 216, 0.08);
-        }
-
-        .insight-tile:nth-child(3) {
-            background: rgba(249, 115, 22, 0.06);
-            border-color: rgba(249, 115, 22, 0.09);
-        }
-
-        .insight-tile:hover {
-            transform: translateX(4px);
-        }
-
-        .insight-tile span {
-            display: block;
-            margin-bottom: 6px;
-            color: var(--muted);
-            font-size: 0.8rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-        }
-
-        .insight-tile strong {
-            display: block;
-            font-size: 1.08rem;
-            line-height: 1.45;
-        }
-
-        .expense-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 14px;
-        }
-
-        .expense-item,
-        .mobile-expense-row {
-            position: relative;
-            padding: 18px 20px;
-            border-radius: 18px;
-            background: linear-gradient(180deg, #ffffff, #f8fbff);
-            border: 1px solid rgba(18, 58, 90, 0.06);
-            overflow: hidden;
-            transition: transform var(--transition), box-shadow var(--transition);
-        }
-
-        .expense-item::before,
-        .mobile-expense-row::before {
-            content: "";
-            position: absolute;
-            inset: 0 auto 0 0;
-            width: 5px;
-            border-radius: 999px;
-            background: var(--item-color, var(--accent));
-        }
-
-        .expense-top {
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-
-        .expense-label {
-            font-weight: 700;
-            line-height: 1.4;
-        }
-
-        .expense-amount {
-            font-weight: 800;
-            color: var(--text);
-        }
-
-        .expense-meta {
-            color: var(--muted);
-            font-size: 0.88rem;
-        }
-
-        .notes-card {
-            background:
-                linear-gradient(180deg, rgba(14, 165, 164, 0.05), rgba(255, 255, 255, 0.96));
-        }
-
-        .notes-box {
-            padding: 22px;
-            border-radius: 20px;
-            background: #fff;
-            border: 1px solid rgba(18, 58, 90, 0.08);
-            line-height: 1.8;
-            white-space: pre-wrap;
-            color: #31415c;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-        }
-
-        .mobile-hero-card {
-            margin-bottom: 18px;
-            padding: 18px;
-            border-radius: 24px;
-            background: linear-gradient(135deg, rgba(8, 28, 45, 0.94), rgba(20, 72, 111, 0.92));
-            color: #fff;
-            box-shadow: var(--shadow-md);
-        }
-
-        .mobile-hero-card h2 {
-            font-family: 'Fraunces', serif;
-            font-size: 1.9rem;
-            line-height: 1.05;
-            margin-bottom: 0;
-        }
-
-        .mobile-hero-card p {
-            color: rgba(255, 255, 255, 0.82);
-            line-height: 1.7;
-            font-size: 0.95rem;
-        }
-
-        .mobile-summary-rail {
-            display: grid;
-            grid-auto-flow: column;
-            grid-auto-columns: 84%;
-            gap: 14px;
-            overflow-x: auto;
-            padding-bottom: 6px;
-            scroll-snap-type: x mandatory;
-            margin-bottom: 20px;
-        }
-
-        .mobile-summary-card {
-            scroll-snap-align: start;
-        }
-
-        .mobile-jump {
-            display: flex;
-            gap: 10px;
-            overflow-x: auto;
-            padding-bottom: 8px;
-            margin-bottom: 20px;
-        }
-
-        .mobile-section {
-            margin-bottom: 18px;
-            padding: 18px;
-            border-radius: 24px;
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(247, 250, 255, 0.96));
-            box-shadow: var(--shadow-sm);
-            border: 1px solid rgba(18, 58, 90, 0.06);
-        }
-
-        .mobile-chart-grid {
-            display: grid;
-            gap: 14px;
-        }
-
-        .mobile-chart-card {
-            padding: 18px;
-            border-radius: 20px;
-            background: #fff;
-            border: 1px solid rgba(18, 58, 90, 0.06);
-        }
-
-        .mobile-chart-card h3 {
-            font-size: 1rem;
-            margin-bottom: 8px;
-        }
-
-        .mobile-chart-card p {
-            color: var(--muted);
-            font-size: 0.9rem;
-            line-height: 1.55;
-            margin-bottom: 14px;
-        }
-
-        .mobile-chart-wrap {
-            height: 260px;
-        }
-
-        .mobile-expense-list {
-            display: grid;
-            gap: 12px;
-        }
-
-        .mobile-notes {
-            white-space: pre-wrap;
-            line-height: 1.75;
-            color: #31415c;
-        }
-
-        .slide-in {
-            animation: slideFade 420ms var(--transition);
-        }
-
-        .pressable {
-            transition: transform 160ms ease, box-shadow 160ms ease;
-        }
-
-        .pressable:active {
-            transform: scale(0.98);
-        }
-
-        [data-animate] {
-            opacity: 0;
-            transform: translateY(18px);
-            animation: revealBlock 0.6s var(--transition) forwards;
-            animation-delay: var(--delay, 0ms);
-        }
-
-        @media (max-width: 980px) {
-            .hero-copy,
-            .desktop-grid,
-            .toolbar {
-                grid-template-columns: 1fr;
-            }
-
-            .month-chip-row {
-                justify-content: flex-start;
-            }
-        }
-
-        @media (max-width: 768px) {
-            body {
-                padding: 10px;
-            }
-
-            .app {
-                border-radius: 24px;
-            }
-
-            .hero {
-                padding: 22px 18px 72px;
-            }
-
-            .hero-top {
-                margin-bottom: 22px;
-            }
-
-            .hero-copy h1 {
-                font-size: 2.5rem;
-            }
-
-            .hero-stats {
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .content {
-                padding: 16px;
-            }
-
-            .toolbar {
-                margin-top: -56px;
-            }
-
-            .toolbar-card {
-                border-radius: 22px;
-                padding: 16px;
-            }
-
-            .month-panel {
-                grid-template-columns: 1fr;
-            }
-
-            .month-controls {
-                width: 100%;
-            }
-
-            .desktop-layout {
-                display: none;
-            }
-
-            .mobile-layout {
-                display: block;
-            }
-
-            .section-nav {
-                display: none;
-            }
-        }
-
-        @media (max-width: 520px) {
-            .hero-stats {
-                grid-template-columns: 1fr;
-            }
-
-            .hero-copy h1 {
-                font-size: 2.15rem;
-            }
-
-            #monthSelect {
-                font-size: 16px;
-            }
-
-            .month-chip-row {
-                gap: 8px;
-            }
-
-            .month-chip {
-                padding: 9px 12px;
-                font-size: 0.88rem;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            *,
-            *::before,
-            *::after {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-                scroll-behavior: auto !important;
-            }
-        }
-
-        @keyframes tideLines {
-            from { transform: translate3d(-4%, -2%, 0) scale(1.05); }
-            to { transform: translate3d(4%, 2%, 0) scale(1.05); }
-        }
-
-        @keyframes driftLines {
-            from { transform: translate3d(0, 0, 0) rotate(0deg); }
-            to { transform: translate3d(-2%, 3%, 0) rotate(1deg); }
-        }
-
-        @keyframes floatOrb {
-            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-            50% { transform: translate3d(40px, -28px, 0) scale(1.08); }
-        }
-
-        @keyframes riseIn {
-            from {
-                opacity: 0;
-                transform: translateY(28px) scale(0.98);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        @keyframes pulseGlow {
-            0%, 100% { opacity: 0.9; }
-            50% { opacity: 0.65; }
-        }
-
-        @keyframes slideFade {
-            from {
-                opacity: 0;
-                transform: translateX(14px);
-            }
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-
-        @keyframes revealBlock {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#153e35">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23192f29'/%3E%3Cpath d='M5 26h22M8 25V12l6-4v17m0-16 6-5v21m0-13 5 3v10' fill='none' stroke='%23e7d4a0' stroke-width='1.5'/%3E%3C/svg%3E">
+  <meta name="description" content="Monthly maintenance statements, itemised expenses and the corpus fund for Rainbow Homes residents.">
+  <title>Rainbow Homes · Resident portal</title>
+  <style>:root {
+  color-scheme: light;
+  --paper:#f7f6f1; --card:#fffef9; --ink:#192f29; --muted:#576961; --line:#dcded3;
+  --green:#245446; --gold:#a77b46; --serif:Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  font:16px/1.5 var(--sans); color:var(--ink); background:var(--paper);
+  scroll-behavior:smooth; scroll-padding-top:1.2rem;
+}
+* { box-sizing:border-box }
+body { margin:0; -webkit-text-size-adjust:100% }
+:where(h1,h2,h3,p,ul,dl,dd) { margin:0 }
+button,input,select,textarea { font:inherit; color:inherit }
+button,a,summary,select { -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+button,summary,select { cursor:pointer }
+button { background:var(--card); border:1px solid var(--line); transition:background .18s,transform .18s }
+button:not(:disabled):active { transform:translateY(1px) }
+button:disabled { opacity:.38; cursor:default }
+button:not(:disabled):hover,summary:hover { background:#eeeFE6 }
+a { color:inherit; text-decoration:none }
+:focus-visible { outline:3px solid #bc8846; outline-offset:3px }
+.sr-only,.skip:not(:focus) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+.skip:focus { position:fixed; z-index:20; top:8px; left:8px; background:white; padding:12px }
+.icon { width:19px; height:19px; flex:none; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round }
+.wrap { width:min(calc(100% - clamp(40px,8vw,136px)),1240px); margin-inline:auto }
+.masthead { background:var(--card); border-bottom:1px solid var(--line) }
+.mast-inner,.brand,.navigation,.navigation a,.edition,.folio,.hero-meta,.hero-date,.section-head,.period-control,.period-label,.metric-label,.metric-foot,.kicker,footer,.tool-actions,.btn,.edit-total { display:flex; align-items:center }
+.mast-inner { min-height:80px; gap:30px }
+.brand { gap:12px; flex-shrink:0 }
+.crest { background:var(--ink); color:#e7d4a0; width:42px; height:46px; border-radius:11px 11px 4px 4px; display:grid; place-items:center }
+.crest .icon { width:32px; height:32px; stroke-width:1.15 }
+.wordmark { font:26px/.99 var(--serif); letter-spacing:-1.1px }
+.wordmark small { display:block; font:650 8px/1 var(--sans); letter-spacing:1.75px; margin-top:7px; color:var(--muted) }
+.navigation { gap:7px; margin:auto }
+.navigation a,.edition,.btn { font-size:.81rem; font-weight:600 }
+.navigation a { min-height:44px; padding:0 15px; border-radius:7px; gap:8px; color:var(--muted); transition:background .18s,color .18s }
+.navigation .icon { width:15px; height:15px }
+.navigation a[aria-current],.navigation a:hover { background:#ebefe7; color:var(--green) }
+.edition { border:1px solid #d5dacd; border-radius:30px; gap:8px; padding:6px 12px; color:#465f50; white-space:nowrap }
+.edition i,.swatch { display:inline-block; width:7px; height:7px; border-radius:50%; background:#47725d; flex:none }
+.folio { justify-content:space-between; margin:23px 0 16px; font-size:.74rem; color:var(--muted); font-weight:520 }
+.folio b,.footer-divider { color:#8d978b; padding-inline:7px; font-weight:400 }
+.folio-right { font-size:.7rem; letter-spacing:.03em }
+.hero { position:relative; isolation:isolate; overflow:hidden; border-radius:17px; background:radial-gradient(ellipse at 86% 32%,#345d4b 0,transparent 58%),linear-gradient(112deg,#123b32,#204b3c); color:#fbf8eb; box-shadow:0 7px 20px -17px #162c22 }
+.hero::before { content:""; position:absolute; inset:0 0 0 51%; z-index:-1; background-image:linear-gradient(#d5d9bb0c 1px,transparent 1px),linear-gradient(90deg,#d5d9bb0c 1px,transparent 1px); background-size:26px 26px; mask-image:linear-gradient(90deg,transparent,#000 35%) }
+.hero-copy { position:relative; z-index:1; padding:clamp(28px,3.8vw,52px); width:61%; pointer-events:none }
+.kicker { gap:9px; color:#56695c; letter-spacing:.14em; text-transform:uppercase; font-weight:720; font-size:.64rem; line-height:1.35 }
+.hero-kicker { color:#e0cca0; font-size:.67rem }
+.rule { width:26px; height:1px; background:#d5b57c }
+h1,h2,.amount,.trend-meta strong { font-family:var(--serif); font-weight:400 }
+h1 { font-size:clamp(2.6rem,5.25vw,4.7rem); line-height:1.04; letter-spacing:-.06em; margin:15px 0 10px }
+h1 em { font-weight:400; color:#e4d3a6 }
+.hero-copy>p { font-size:.92rem; color:#d5e0d4; line-height:1.6 }
+.hero-meta { gap:13px; margin-top:24px; flex-wrap:wrap }
+.hero-date { gap:7px; border:1px solid #bdcfae56; border-radius:30px; padding:5px 11px; font-weight:600; font-size:.74rem; color:#f1f0dc }
+.hero-date .icon { width:14px; height:14px }
+.hero-id,.plate { font:500 .59rem/1.4 ui-monospace,Menlo,Consolas,monospace; color:#c8d3b9; letter-spacing:.1em; text-transform:uppercase }
+.architecture { position:absolute; z-index:0; inset:9px 1.5% 12px auto; width:44%; pointer-events:none }
+.architecture>svg { width:100%; height:100%; display:block }
+.plate { position:absolute; bottom:11px; right:20px; font-size:.5rem }
+#overview { margin:32px 0 20px }
+.section-head { justify-content:space-between; gap:16px; margin-bottom:16px }
+.number { font:500 .64rem ui-monospace,Menlo,Consolas,monospace; color:#806339; border-right:1px solid #c9c6b5; padding-right:8px; letter-spacing:0 }
+h2 { font-size:clamp(1.65rem,2.4vw,2.25rem); letter-spacing:-.045em; line-height:1.18; margin-top:6px }
+.period-control { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:2px }
+.icon-btn { width:44px; height:44px; display:grid; place-items:center; background:transparent; border:0; border-radius:7px }
+.icon-btn .icon { width:16px }
+.period-label { position:relative; border-inline:1px solid var(--line); height:30px }
+.period-label .icon { position:absolute; width:15px; pointer-events:none }
+.period-label .icon:first-child { left:12px }.period-label .icon:last-child { right:12px }
+.period-label select { appearance:none; border:0; background:transparent; font-size:.83rem; font-weight:650; height:44px; padding-inline:34px; text-align:center }
+.metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px }
+.metric,.panel,.editor-tools { background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:0 2px 6px #233c2c04 }
+.metric { --accent:#4b745e; --tint:#e7eee4; padding:20px clamp(16px,2.1vw,30px) 18px; position:relative; overflow:hidden }
+.spent { --accent:#956240; --tint:#f5eadd }
+.corpus { --accent:#61714c; --tint:#e1e9d8; background:linear-gradient(110deg,#f1f4e9,#eaf0e2); border-color:#cdd7c4 }
+.metric-label { gap:10px }
+.tile { width:33px; height:33px; display:grid; place-items:center; background:var(--tint); color:var(--accent); border-radius:9px }
+.tile .icon { width:18px }
+.metric h3 { font-weight:630; font-size:.83rem; color:#42554a }
+.amount { font-size:clamp(2rem,3.15vw,3.15rem); letter-spacing:-.055em; line-height:1.15; margin:13px 0 8px; overflow-wrap:anywhere; font-variant-numeric:lining-nums tabular-nums }
+.metric-foot { gap:7px; font-size:.76rem; color:var(--muted) }
+.swatch { width:5px; height:5px; background:var(--accent) }
+.analysis-grid { display:grid; grid-template-columns:1.48fr 1fr; gap:18px; align-items:start }
+.panel { padding:clamp(20px,2.3vw,32px); min-width:0 }
+.panel h2 { font-size:clamp(1.55rem,2vw,1.9rem) }
+.subtitle { font-size:.83rem; color:var(--muted); margin-top:5px }
+.allocation { display:flex; align-items:center; gap:clamp(16px,2.3vw,34px); margin-top:24px }
+.ring { width:clamp(118px,12.5vw,176px); flex:none; aspect-ratio:1; border-radius:50%; display:grid; place-items:center; position:relative; background:#e2e6d9 }
+.ring>div { width:74%; height:74%; border-radius:50%; background:var(--card); display:grid; place-content:center; text-align:center }
+.ring strong { font:normal 2.45rem/1 var(--serif); letter-spacing:-.05em }
+.ring small { margin-top:4px; font-size:.68rem; color:var(--muted) }
+.expense-list { list-style:none; padding:0; flex:1; min-width:0 }
+.expense-list li { display:grid; grid-template-columns:7px 1fr auto; align-items:center; gap:9px; padding:9px 0; border-bottom:1px solid #e8e9df; font-size:.78rem; line-height:1.25 }
+.expense-list li:last-child { border:0 }
+.expense-list li.empty { display:block; color:var(--muted) }
+.expense-list .dot { width:7px; height:7px; border-radius:2px }
+.cost-name { overflow-wrap:anywhere }
+.expense-list b { text-align:right; font-weight:650; font-variant-numeric:tabular-nums }
+.expense-list small { display:block; margin-top:2px; color:var(--muted); font-size:.65rem; font-weight:450 }
+.trend-meta { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-top:22px }
+.trend-meta strong { font-size:1.85rem; letter-spacing:-.05em }
+.trend-meta span,.chart-labels { font-size:.7rem; color:var(--muted) }
+#trendPlot svg { display:block; width:100%; height:100px; overflow:visible; margin:12px 0 4px }
+.chart-labels { display:flex; justify-content:space-between; font-variant-numeric:tabular-nums }
+.trend-details { margin-top:14px; border-top:1px solid var(--line) }
+summary { list-style:none; min-height:44px; display:flex; align-items:center; justify-content:space-between; font-size:.79rem; font-weight:600 }
+summary::-webkit-details-marker { display:none }
+summary .icon { width:15px; transition:transform .2s }
+details[open] summary .icon { transform:rotate(180deg) }
+.trend-details dl>div { display:flex; justify-content:space-between; padding:5px 0; font-size:.78rem; font-variant-numeric:tabular-nums }
+.notes { margin-top:18px; display:grid; grid-template-columns:minmax(190px,.65fr) 1.6fr; gap:28px; background:#f3f2e9 }
+.note-text { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.88rem; line-height:1.7; color:#394b42; border-left:1px solid #d2d7c7; padding-left:26px }
+footer { justify-content:space-between; gap:12px; padding:22px 0 30px; font-size:.73rem; color:var(--muted) }
+footer b { font:normal 1rem var(--serif); color:var(--ink) }
+.editor-tools { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:18px; padding:16px 20px }
+.tool-title { font-weight:650; font-size:.91rem }
+.tool-hint { font-size:.76rem; color:var(--muted); margin-top:3px }
+.tool-actions { flex-wrap:wrap; gap:7px }
+.btn { display:inline-flex; gap:6px; justify-content:center; border-radius:8px; min-height:44px; padding:9px 13px; font-weight:620 }
+.btn .icon { width:15px }
+.btn.primary { color:#fffdf1; background:var(--green); border-color:var(--green) }
+.btn.primary:hover { background:#183e33 }
+.btn.danger { color:#97452e }
+dialog { padding:0; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:17px; width:min(600px,calc(100% - 32px)); max-height:88dvh; box-shadow:0 22px 80px #102e2944 }
+dialog::backdrop { background:#0b241dcc; backdrop-filter:blur(3px) }
+body:has(dialog[open]) { overflow:hidden }
+.dialog-head,.dialog-body,.dialog-actions { padding:18px 24px }
+.dialog-head,.dialog-actions { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.dialog-head { border-bottom:1px solid var(--line) }
+.dialog-body { display:grid; gap:14px }
+fieldset { margin:0; border:0; padding:0; min-width:0 }
+legend,.field { font-size:.8rem; font-weight:620 }
+legend { padding:0; margin-bottom:8px }
+.field { display:grid; gap:5px; min-width:0 }
+.fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.field :is(input,textarea) { min-width:0; width:100%; font-size:16px; border:1px solid #bbc5b9; background:#fff; border-radius:7px; padding:9px 11px; min-height:44px }
+.field input:read-only { background:#eeefe7 }
+.field textarea { resize:vertical }
+.edit-total { flex-wrap:wrap; justify-content:space-between; gap:6px; color:var(--green); background:#edf2e8; border-radius:8px; padding:10px 12px; font-size:.81rem }
+.dialog-actions { justify-content:flex-end; background:var(--card); border-top:1px solid var(--line); position:sticky; bottom:0; padding-bottom:max(14px,env(safe-area-inset-bottom)) }
+.dialog-actions .danger { margin-right:auto }
+[hidden] { display:none !important }
+#notice { position:fixed; z-index:10; bottom:max(22px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); max-width:min(90%,560px); width:max-content; border-radius:10px; background:#193b31; color:#fff; box-shadow:0 5px 18px #172a2433; font-size:.85rem }
+#notice:not(:empty) { padding:11px 16px }
+.form-error { color:#943e2f; font-size:.85rem }
+@keyframes rise { from { opacity:0; transform:translateY(7px) } to { opacity:1; transform:none } }
+@keyframes draw { from { stroke-dashoffset:1 } to { stroke-dashoffset:0 } }
+@media (prefers-reduced-motion:no-preference) {
+  .hero-copy,.metric,.panel,dialog[open] { animation:rise .42s ease-out backwards }
+  .metric:nth-child(2){animation-delay:45ms}.metric:nth-child(3){animation-delay:85ms}
+  .trend-line { stroke-dasharray:1; animation:draw .58s ease-out }
+}
+@media (prefers-reduced-motion:reduce) {
+  :root { scroll-behavior:auto } *,*::before,*::after { transition:none !important; animation:none !important }
+}
+@media (max-width:970px) {
+  .analysis-grid { grid-template-columns:1.25fr 1fr; gap:13px }
+  .allocation { flex-direction:column; align-items:stretch }
+  .ring { align-self:center }
+  .mast-inner { gap:12px }.navigation a { padding-inline:10px }
+}
+@media (max-width:720px) {
+  .wrap { width:calc(100% - 32px) }
+  .mast-inner { min-height:66px; justify-content:space-between }
+  .wordmark { font-size:23px }.crest { width:36px; height:39px }.brand { gap:8px }
+  .edition { font-size:.71rem; padding:5px 9px }
+  .navigation { position:fixed; z-index:5; bottom:0; inset-inline:0; background:#fffef9f5; border-top:1px solid var(--line); box-shadow:0 -4px 18px #203c2808; padding:5px 12px max(5px,env(safe-area-inset-bottom)); justify-content:space-around; gap:6px }
+  .navigation a { flex:1; justify-content:center; min-height:44px; font-size:.74rem; gap:6px }
+  body { padding-bottom:calc(60px + env(safe-area-inset-bottom)) }
+  #notice { bottom:calc(65px + env(safe-area-inset-bottom)) }
+  .folio { margin:16px 1px 11px; font-size:.68rem }.folio-right { display:none }
+  .hero-copy { padding:26px 22px; width:70% } h1 { font-size:clamp(2.3rem,6.7vw,3.5rem) }
+  .hero-copy>p { font-size:.82rem }.hero-meta { margin-top:18px; gap:8px }.hero-id { font-size:.54rem }
+  .architecture { width:37%; right:0 }.plate { display:none }
+  #overview { margin:24px 0 14px }.section-head { flex-wrap:wrap; gap:12px }
+  .metrics { gap:8px }.metric { padding:12px }.metric-label { gap:6px; flex-wrap:wrap }.tile { width:26px; height:26px }.metric h3 { font-size:.76rem }.metric-foot { font-size:.69rem }
+  .amount { font-size:clamp(1.55rem,4.8vw,2.4rem); margin:9px 0 6px }
+  .analysis-grid { grid-template-columns:minmax(0,1fr) }.allocation { flex-direction:row; align-items:center }.ring { width:clamp(105px,25vw,155px) }
+  .notes { gap:16px; grid-template-columns:minmax(0,1fr) }.note-text { border-left:0; border-top:1px solid var(--line); padding:13px 0 0 }
+  footer { flex-wrap:wrap; padding-block:16px; gap:4px 14px }
+}
+@media (max-width:480px) {
+  .hero-copy { width:100%; padding:22px 18px 18px }
+  .hero-kicker { font-size:.58rem }.rule { width:18px }
+  h1 { font-size:clamp(2rem,8.3vw,2.6rem); margin:12px 0 9px }
+  .hero-copy>p { width:58%; font-size:.78rem }.wide-only { display:none }
+  .architecture { inset:auto 0 3px auto; width:45%; height:61% }
+  .hero-meta { gap:7px; align-items:flex-start; flex-direction:column }.hero-id { margin-left:3px }
+  .section-head { align-items:flex-start; flex-direction:column }.period-control { width:100%; justify-content:space-between }
+  .period-label { flex:1; justify-content:center }.period-label select { width:100% }
+  .metrics { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .metric { padding:13px 10px }.metric-label { gap:5px }.tile { width:25px; height:25px; border-radius:7px }.tile .icon { width:15px }.metric h3 { font-size:.72rem }
+  .metric-prefix { display:none }.collected h3::first-letter { text-transform:uppercase }
+  .metric.corpus { grid-column:1/-1; display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 8px; padding:13px }
+  .corpus .amount { grid-column:2; grid-row:1/3; margin:0 }.corpus .metric-foot { grid-column:1 }
+  .allocation { flex-direction:column; gap:12px; align-items:stretch; margin-top:16px }.ring { width:128px }
+  .expense-list li { padding:8px 0; font-size:.81rem }.expense-list small { display:inline; margin-left:7px }
+  .tool-actions .btn { font-size:.77rem; padding-inline:10px }.editor-tools { padding:14px }
+  .dialog-head,.dialog-body,.dialog-actions { padding-inline:16px }.fields { gap:10px }
+}
+@media (max-width:380px) {
+  .mast-inner { gap:8px }.wordmark { font-size:20px }.wordmark small { font-size:7px; letter-spacing:1.2px }
+  .edition { white-space:normal; line-height:1.2; gap:5px; padding:5px 8px; max-width:90px }
+}
+@media print {
+  body { padding:0 }.wrap { width:100% }.navigation,.editor-tools,.period-control,dialog,#notice,.skip { display:none !important }
+  .mast-inner { min-height:58px }.edition { margin-left:auto }.hero,.ring,.tile,.corpus { print-color-adjust:exact }
+  .panel,.metric { break-inside:avoid }.notes { break-inside:auto }.analysis-grid { grid-template-columns:1.3fr 1fr }
+}
+</style>
 </head>
 <body>
-    <div class="ambient">
-        <div class="ambient-orb"></div>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-building" viewBox="0 0 24 24"><path d="M2 21h20M4 20V8l5-3v15m0-14 6-4v18m0-12 5 3v9M6.5 10v1m0 2v1m5-6v2m0 2v2m5.9-2v2"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3l2 1.5L9.5 3 12 4.5 14.5 3 17 4.5 19 3v18l-2-1.5-2.5 1.5-2.5-1.5L9.5 21 7 19.5 5 21zM8 9h8m-8 4h6"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M4 3h16v13l-5 5H4zM15 21v-5h5M8 8h8m-8 4h6"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><path d="M3 6h18v15H3zM7 3v5m10-5v5M3 11h18"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M12 3v11m-4-4 4 4 4-4M4 14v6h16v-6"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M12 14V3m-4 4 4-4 4 4M4 14v6h16v-6"/></symbol><symbol id="i-reserve" viewBox="0 0 24 24"><path d="M2 9l10-6 10 6H2zm2 11h16M6 11v6m4-6v6m4-6v6m4-6v6"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 16L16 4l4 4L8 20l-5 1zM14 6l4 4"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol></defs></svg>
+  <a class="skip" href="#overview">Skip to monthly overview</a>
+  <header class="masthead">
+    <div class="wrap mast-inner">
+      <a class="brand" href="#top" aria-label="Rainbow Homes, top of page">
+        <span class="crest"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-building"></use></svg></span>
+        <span class="wordmark">Rainbow Homes<small>RESIDENTIAL ASSOCIATION</small></span>
+      </a>
+      <nav class="navigation" aria-label="Statement sections">
+        <a href="#overview" aria-current="location"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-grid"></use></svg>Overview</a>
+        <a href="#expenses"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-receipt"></use></svg>Expenses</a>
+        <a href="#notes"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-note"></use></svg>Notes</a>
+      </nav>
+      <span class="edition"><i></i><span id="editionLabel">Resident portal</span></span>
     </div>
-
-    <div class="shell">
-        <main class="app">
-            <header class="hero">
-                <div class="hero-top">
-                    <div class="hero-badge">Rainbow Homes Dashboard</div>
-                    <div class="status-pill" id="statusPill">Corpus fund healthy</div>
-                </div>
-
-                <div class="hero-copy">
-                    <div>
-                        <h1>Rainbow Homes Maintenance Tracker</h1>
-                    </div>
-
-                    <div class="hero-stats">
-                        <div class="hero-stat">
-                            <span class="eyebrow">Selected Month</span>
-                            <strong id="heroMonthLabel">March 2026</strong>
-                        </div>
-                        <div class="hero-stat">
-                            <span class="eyebrow">Largest Expense</span>
-                            <strong id="heroLargestExpense">Common Area Electricity</strong>
-                        </div>
-                        <div class="hero-stat">
-                            <span class="eyebrow">Corpus Position</span>
-                            <strong id="heroCorpusTrend">Growing this month</strong>
-                        </div>
-                        <div class="hero-stat">
-                            <span class="eyebrow">Spend Ratio</span>
-                            <strong id="heroSpendRatio">0%</strong>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="hero-bottom">
-                    <nav class="section-nav" aria-label="Quick jump">
-                        <a class="nav-pill pressable is-active" href="#overview">Overview</a>
-                        <a class="nav-pill pressable" href="#charts">Charts</a>
-                        <a class="nav-pill pressable" href="#expenses">Expenses</a>
-                        <a class="nav-pill pressable" href="#notes">Comments</a>
-                    </nav>
-                </div>
-            </header>
-
-            <div class="content">
-                <section class="toolbar">
-                    <div class="toolbar-card">
-                        <div class="month-panel">
-                            <div class="month-meta">
-                                <span>Month Navigator</span>
-                                <strong id="toolbarMonthLabel">March 2026</strong>
-                            </div>
-
-                            <div class="month-controls">
-                                <button class="month-button pressable" id="prevMonthBtn" aria-label="Previous month">&#8249;</button>
-                                <select id="monthSelect" aria-label="Select month"></select>
-                                <button class="month-button pressable" id="nextMonthBtn" aria-label="Next month">&#8250;</button>
-                            </div>
-
-                            <div class="month-chip-row" id="monthChipRow"></div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="desktop-layout" id="overview">
-                    <div class="summary-grid">
-                        <article class="summary-card collected pressable" data-animate style="--delay: 60ms;">
-                            <h3>Maintenance Collected</h3>
-                            <div class="amount" data-role="collectedAmount">₹0</div>
-                            <p id="collectedMeta">Monthly collections received from residents.</p>
-                        </article>
-                        <article class="summary-card expensed pressable" data-animate style="--delay: 140ms;">
-                            <h3>Maintenance Expensed</h3>
-                            <div class="amount" data-role="expensedAmount">₹0</div>
-                            <p id="expensedMeta">Total outgoing payments for the month.</p>
-                        </article>
-                        <article class="summary-card balance pressable" id="balanceCardDesktop" data-animate style="--delay: 220ms;">
-                            <h3>Corpus Fund</h3>
-                            <div class="amount" data-role="balanceAmount">₹0</div>
-                            <p id="balanceMetaDesktop">Net corpus position after monthly expenses.</p>
-                        </article>
-                    </div>
-
-                    <div class="desktop-grid">
-                        <section class="panel" id="charts" data-animate style="--delay: 300ms;">
-                            <div class="section-header">
-                                <div>
-                                    <span>Visual Snapshot</span>
-                                    <h2>See where the money moved</h2>
-                                </div>
-                            </div>
-
-                            <div class="charts-grid">
-                                <article class="chart-card pressable">
-                                    <h3>Expense Breakdown</h3>
-                                    <p>Every active cost bucket for the selected month.</p>
-                                    <div class="chart-wrap">
-                                        <canvas id="expenseChartDesktop"></canvas>
-                                    </div>
-                                </article>
-
-                                <article class="chart-card pressable">
-                                    <h3>Expensed vs Corpus</h3>
-                                    <p>See how much stayed in the corpus after monthly spending.</p>
-                                    <div class="chart-wrap">
-                                        <canvas id="fundChartDesktop"></canvas>
-                                    </div>
-                                </article>
-                            </div>
-                        </section>
-
-                        <aside class="panel insight-card" data-animate style="--delay: 380ms;">
-                            <div class="section-header">
-                                <div>
-                                    <span>Quick Read</span>
-                                    <h2>Highlights</h2>
-                                </div>
-                            </div>
-                            <div class="insight-stack">
-                                <div class="insight-tile pressable">
-                                    <span>Biggest Expense</span>
-                                    <strong id="insightLargest">-</strong>
-                                </div>
-                                <div class="insight-tile pressable">
-                                    <span>Monthly Result</span>
-                                    <strong id="insightBalance">-</strong>
-                                </div>
-                            </div>
-                        </aside>
-                    </div>
-
-                    <section class="panel" id="expenses" data-animate style="--delay: 460ms;">
-                        <div class="section-header">
-                            <div>
-                                <span>Detailed View</span>
-                                <h2>Expense breakdown</h2>
-                            </div>
-                            <p id="expenseSectionMeta">A full list of cost buckets with share of total spend for the selected month.</p>
-                        </div>
-                        <div class="expense-grid" id="expenseGrid"></div>
-                    </section>
-
-                    <section class="panel notes-card" id="notes" data-animate style="--delay: 540ms;">
-                        <div class="section-header">
-                            <div>
-                                <span>Resident Notes</span>
-                                <h2>Comments and monthly notes</h2>
-                            </div>
-                        </div>
-                        <div class="notes-box" id="commentsText"></div>
-                    </section>
-                </section>
-
-                <section class="mobile-layout" id="mobileOverview">
-                    <div class="mobile-hero-card slide-in">
-                        <h2>Monthly snapshot</h2>
-                    </div>
-
-                    <div class="mobile-summary-rail" id="mobileSummaryRail">
-                        <article class="mobile-summary-card collected pressable">
-                            <h3>Collected</h3>
-                            <div class="amount" data-role="collectedAmount">₹0</div>
-                            <p>Resident collections for the month.</p>
-                        </article>
-                        <article class="mobile-summary-card expensed pressable">
-                            <h3>Expensed</h3>
-                            <div class="amount" data-role="expensedAmount">₹0</div>
-                            <p>Total amount spent this month.</p>
-                        </article>
-                        <article class="mobile-summary-card balance pressable" id="balanceCardMobile">
-                            <h3>Corpus Fund</h3>
-                            <div class="amount" data-role="balanceAmount">₹0</div>
-                            <p id="balanceMetaMobile">Net corpus position after expenses.</p>
-                        </article>
-                    </div>
-
-                    <div class="mobile-jump">
-                        <a class="pressable" href="#mobileCharts">Charts</a>
-                        <a class="pressable" href="#mobileExpenses">Expenses</a>
-                        <a class="pressable" href="#mobileNotes">Comments</a>
-                    </div>
-
-                    <section class="mobile-section" id="mobileCharts">
-                        <div class="mobile-section-header">
-                            <div>
-                                <span>Charts</span>
-                                <h2>Visual summary</h2>
-                            </div>
-                        </div>
-
-                        <div class="mobile-chart-grid">
-                            <article class="mobile-chart-card">
-                                <h3>Expense Breakdown</h3>
-                                <p>Active cost categories for the selected month.</p>
-                                <div class="mobile-chart-wrap">
-                                    <canvas id="expenseChartMobile"></canvas>
-                                </div>
-                            </article>
-                            <article class="mobile-chart-card">
-                                <h3>Expensed vs Corpus</h3>
-                                <p>Corpus strength after monthly spending.</p>
-                                <div class="mobile-chart-wrap">
-                                    <canvas id="fundChartMobile"></canvas>
-                                </div>
-                            </article>
-                        </div>
-                    </section>
-
-                    <section class="mobile-section" id="mobileExpenses">
-                        <div class="mobile-section-header">
-                            <div>
-                                <span>Expenses</span>
-                                <h2>Detailed breakdown</h2>
-                            </div>
-                            <p id="mobileExpenseMeta">Every active expense row with its contribution to the total spend.</p>
-                        </div>
-
-                        <div class="mobile-expense-list" id="mobileExpenseList"></div>
-                    </section>
-
-                    <section class="mobile-section" id="mobileNotes">
-                        <div class="mobile-section-header">
-                            <div>
-                                <span>Comments</span>
-                                <h2>Monthly notes</h2>
-                            </div>
-                        </div>
-                        <div class="mobile-notes" id="mobileCommentsText"></div>
-                    </section>
-                </section>
-            </div>
-        </main>
+  </header>
+  <main class="wrap" id="top">
+    <div class="folio"><span>Rainbow Homes <b>/</b> Association accounts</span><span class="folio-right">Resident services <b>·</b> Finance</span></div>
+    <section class="hero" aria-labelledby="pageTitle">
+      <div class="hero-copy">
+        <div class="kicker hero-kicker"><span class="rule"></span> The monthly statement</div>
+        <h1 id="pageTitle">Maintenance <em>ledger.</em></h1>
+        <p>Resident contributions, shared expenses<br class="wide-only"> and the community reserve fund.</p>
+        <div class="hero-meta"><span class="hero-date"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg><span id="heroDate"></span></span><span class="hero-id" id="statementNo"></span></div>
+      </div>
+      <div class="architecture"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 280" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="rh-art-title rh-art-desc">
+  <title id="rh-art-title">Rainbow Homes front elevation</title>
+  <desc id="rh-art-desc">An architectural illustration of the Rainbow Homes apartment frontage: glass and terracotta balconies, patterned screens, a column of square windows and the signed parking entrance.</desc>
+  <defs>
+    <linearGradient id="rh-plaster" x2=".8" y2="1">
+      <stop stop-color="#f0e2c3"/><stop offset="1" stop-color="#c5b99c"/>
+    </linearGradient>
+    <linearGradient id="rh-recess" x1="0" x2="0" y2="1">
+      <stop stop-color="#5a5949"/><stop offset=".45" stop-color="#9b967d"/><stop offset="1" stop-color="#c4b799"/>
+    </linearGradient>
+    <linearGradient id="rh-glass" x2="1" y2=".8">
+      <stop stop-color="#acc8ba"/><stop offset=".5" stop-color="#678b86"/><stop offset="1" stop-color="#527875"/>
+    </linearGradient>
+    <pattern id="rh-cladding" width="12" height="3.1" patternUnits="userSpaceOnUse">
+      <rect width="12" height="3.1" fill="#915b47"/><path d="M0 .45h12" stroke="#674538" stroke-width=".65"/>
+    </pattern>
+    <!-- Linked rounded squares, like the two tall perforated screens on the frontage. -->
+    <pattern id="rh-jaali" width="5.6" height="5.6" patternUnits="userSpaceOnUse">
+      <rect width="5.6" height="5.6" fill="#625e51"/>
+      <g fill="none" stroke="#ddd3b7" stroke-width=".65"><rect x=".65" y=".65" width="4.3" height="4.3" rx="1.45"/><rect x="2.1" y="2.1" width="1.4" height="1.4" rx=".45"/></g>
+    </pattern>
+    <pattern id="rh-gate" width="3.6" height="8" patternUnits="userSpaceOnUse">
+      <path d="M1 0v8" stroke="#273d37" stroke-width="1.05"/>
+    </pattern>
+    <pattern id="rh-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path d="M0 0v4" stroke="#c6bd90" stroke-width=".7"/>
+    </pattern>
+    <g id="rh-window">
+      <rect width="26" height="17" rx=".45" fill="#eee2c6"/>
+      <rect x="2" y="2" width="22" height="13" fill="#405654"/>
+      <path d="M13 2v13" stroke="#cbbea0"/><path d="M14 5h9m-9 3h9m-9 3h9" stroke="#928f7c" stroke-width=".65"/>
+      <path d="M-1 17h28v1.5H-1z" fill="#9e937b"/>
+    </g>
+    <g id="rh-storey">
+      <!-- Paired recessed balconies: transparent rail on the left, solid slatted front on the right. -->
+      <rect x="60" width="104" height="31.2" fill="url(#rh-recess)"/>
+      <path d="M60 0h104l-6 4.5H65z" fill="#686756"/>
+      <path d="M60 0l5 4.5v23l-5 4zm55 0 4 4.5v24l-4 3z" fill="#b0a68d"/>
+      <rect x="82" y="7" width="16" height="21" fill="#ddd0af"/><rect x="84" y="8.5" width="12" height="19" fill="#3f514b"/>
+      <path d="M90 9v18" stroke="#879b8b" stroke-width=".8"/>
+      <rect x="136" y="8" width="13" height="18" fill="#454b40"/>
+      <g stroke="#475c52" stroke-width=".55">
+        <path d="M60 18.5h50v12.7H60z" fill="url(#rh-glass)"/>
+        <path d="M61 29l13-10h5L65 30zm27 0 13-10h3L91 30z" fill="#d3e2cf" stroke="none" opacity=".32"/>
+        <path d="M76.5 18v13m16.5-13v13" stroke="#d1d1b3"/>
+      </g>
+      <path d="M59.6 18h50.8" stroke="#e0d9ba" stroke-width="1.2"/>
+      <rect x="115" y="17" width="49" height="14.2" fill="url(#rh-cladding)"/>
+      <path d="M115 17h49" stroke="#c38f70" stroke-width=".9"/>
+      <path d="M110 0h5v32h-5zM58 31h107v3H58z" fill="#e1d5b7"/>
+      <!-- Repeated square blue window in the dark central spine. -->
+      <rect x="180" y="4" width="24" height="23" fill="#292e2b"/>
+      <rect x="178" y="2" width="24" height="23" fill="#e7d8b8"/>
+      <rect x="181" y="5" width="18" height="17" fill="#385a65"/>
+      <path d="M182 6h15l-15 9z" fill="#69838a" opacity=".55"/>
+    </g>
+    <g id="rh-leaves">
+      <path d="M0 0q-10-3-11-8 7 0 10 5-6-10-5-13 6 3 8 11 1-10 5-13 1 8-2 12 6-7 11-7-2 8-12 13z" fill="#5b7251"/>
+      <path d="M1 0q-2-7-7-12m8 10 4-9" fill="none" stroke="#a3a880" stroke-width=".75"/>
+    </g>
+  </defs>
+  <!-- Faint drafting marks and ground lines keep the plate in the ledger's visual language. -->
+  <g fill="none" stroke="#b8c2a6" stroke-width=".7" opacity=".46">
+    <path d="M19 240l49 21 349-20M52 248l353-20m-7-200v201M25 51h36m325-27h22" stroke-dasharray="4 4"/>
+    <path d="M392 24h12m-6-6v12M62 261h12m-6-6v12"/>
+  </g>
+  <circle cx="347" cy="40" r="26" fill="url(#rh-hatch)" stroke="#b5ac82" stroke-width=".6"/>
+  <path d="M31 246l41 13 348-19-41-13z" fill="#102f29" opacity=".65"/>
+  <g transform="matrix(1 -.055 0 1 63 45)">
+    <!-- Mostly frontal view, with just the narrow return visible at the left. -->
+    <path d="M0 3-27 17v179l27 10z" fill="#968f76"/>
+    <path d="M-27 17 0 3v9l-27 13z" fill="#c6b99b"/>
+    <path d="M-20 27-9 22v137l-11-1z" fill="#766f60"/>
+    <g fill="none" stroke="#c5bda0" stroke-width="1">
+      <path d="M-26 54 0 42m-26 44L0 77m-26 41 26-7m-26 40 26-4m-26 34H0"/>
+    </g>
+    <path d="M0 3h321v179H0z" fill="url(#rh-plaster)"/>
+    <path d="M0 0h321v5H0z" fill="#f3e7cd"/>
+    <path d="M31 1h28v174H31zm135-1h48v176h-48zm130 0h25v177h-25z" fill="#493e3e"/>
+    <path d="M35 3h20v170H35zm265 0h17v174h-17z" fill="url(#rh-jaali)"/>
+    <path d="M166 0h3v176h-3z" fill="#e0d2b5"/>
+    <use href="#rh-storey" y="5"/><use href="#rh-storey" y="39"/><use href="#rh-storey" y="73"/><use href="#rh-storey" y="107"/><use href="#rh-storey" y="141"/>
+    <!-- Staggered reddish-brown infill around the apartment windows on either wing. -->
+    <g fill="url(#rh-cladding)">
+      <path d="M0 10h29v20H0zm0 69h29v20H0zm0 68h29v20H0zM218 44h71v23h-71zm0 68h71v23h-71zm0 43h71v18h-71z"/>
+    </g>
+    <g>
+      <use href="#rh-window" transform="translate(6 10) scale(.74 .87)"/><use href="#rh-window" transform="translate(6 44) scale(.74 .87)"/>
+      <use href="#rh-window" transform="translate(6 78) scale(.74 .87)"/><use href="#rh-window" transform="translate(6 112) scale(.74 .87)"/>
+      <use href="#rh-window" transform="translate(6 146) scale(.74 .87)"/>
+      <use href="#rh-window" x="250" y="11"/><use href="#rh-window" x="250" y="44"/><use href="#rh-window" x="250" y="78"/>
+      <use href="#rh-window" x="250" y="112"/><use href="#rh-window" x="250" y="146"/>
+    </g>
+    <path d="M0 175h321v5H0z" fill="#524541"/>
+    <!-- Open stilt parking, cream entrance portal and the stone association nameboard. -->
+    <path d="M0 180h320v35H0z" fill="#344b42"/>
+    <path d="M3 182h128v24H3z" fill="#718478"/><path d="M3 182h128l-12 6H14z" fill="#9a9f8c"/>
+    <path d="M0 186h320v3H0z" fill="#ab9f85"/>
+    <path d="M0 179h321v7H0zM5 185h7v30H5zm50 0h6v30h-6zm68 0h7v30h-7zm100 0h7v30h-7zm88 0h7v30h-7z" fill="#e0d3b5"/>
+    <path d="M-5 215h329l11 6H-16z" fill="#a69e83"/>
+    <path d="M-14 221h349l-1 2H-15z" fill="#817e68"/>
+    <path d="M3 195h25v21H3zm97 0h24v21h-24z" fill="url(#rh-gate)" stroke="#40554a" stroke-width="1"/>
+    <path d="M-3 178h136v4H-3zm229 0h96v4h-96z" fill="#f2e3bf"/>
+    <path d="M132 202h175v15H132z" fill="#c6b89a"/>
+    <path d="M142 195h99v22h-99z" fill="#35443d" stroke="#bcaf8d" stroke-width=".85"/>
+    <g text-anchor="middle" fill="#eee3c5">
+      <text x="191.5" y="202" font-family="Arial,sans-serif" font-size="4.7" letter-spacing=".65">R7 INFRASTRUCTURES</text>
+      <text x="191.5" y="212.5" font-family="Georgia,serif" font-style="italic" font-size="9">Rainbow Homes</text>
+    </g>
+    <g><use href="#rh-leaves" x="251" y="208"/><use href="#rh-leaves" x="266" y="208"/><use href="#rh-leaves" x="281" y="208"/><use href="#rh-leaves" x="296" y="208"/></g>
+    <path d="M241 207h67v9h-67z" fill="#b0aa91" stroke="#8a8b74" stroke-width=".7"/>
+  </g>
+</svg></div>
+    </section>
+    
+    <section id="overview" aria-labelledby="overviewTitle">
+      <div class="section-head">
+        <div><p class="kicker"><span class="number">01</span> Financial summary</p><h2 id="overviewTitle">Monthly overview</h2></div>
+        <div class="period-control">
+          <button type="button" class="icon-btn" id="prev" aria-label="Previous statement"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-left"></use></svg></button>
+          <label class="period-label"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg><select id="period" aria-label="Statement month"></select><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"></use></svg></label>
+          <button type="button" class="icon-btn" id="next" aria-label="Next statement"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-right"></use></svg></button>
+        </div>
+      </div>
+      <div class="metrics">
+        <article class="metric collected">
+          <div class="metric-label"><span class="tile"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-in"></use></svg></span><h3><span class="metric-prefix">Maintenance </span>collected</h3></div>
+          <p class="amount" id="collected"></p><p class="metric-foot"><span class="swatch"></span>Resident contributions</p>
+        </article>
+        <article class="metric spent">
+          <div class="metric-label"><span class="tile"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-out"></use></svg></span><h3>Total expenses</h3></div>
+          <p class="amount" id="expensed"></p><p class="metric-foot"><span class="swatch"></span><span id="spendRatio"></span></p>
+        </article>
+        <article class="metric corpus">
+          <div class="metric-label"><span class="tile"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reserve"></use></svg></span><h3>Corpus fund</h3></div>
+          <p class="amount" id="corpus"></p><p class="metric-foot"><span class="swatch"></span><span id="net"></span></p>
+        </article>
+      </div>
+    </section>
+    <div class="analysis-grid" id="expenses">
+      <section class="panel analysis" aria-labelledby="expenseTitle">
+        <p class="kicker"><span class="number">02</span> Allocation</p>
+        <h2 id="expenseTitle">Expense breakdown</h2>
+        <p class="subtitle">How this month’s maintenance was spent.</p>
+        <div class="allocation"><div class="ring" id="ring" aria-hidden="true"><div><strong id="count"></strong><small>Categories</small></div></div><ul id="expenseList" class="expense-list" aria-label="Spending by category"></ul></div>
+      </section>
+      <section class="panel history" aria-labelledby="historyTitle">
+        <p class="kicker"><span class="number">03</span> Reserve history</p>
+        <h2 id="historyTitle">Corpus trend</h2>
+        <p class="subtitle">Closing balances across recent statements.</p>
+        <div class="trend-meta"><strong id="historyValue"></strong><span>Closing balance</span></div>
+        <div id="trendPlot"></div>
+        <details class="trend-details"><summary>View monthly balances <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-down"></use></svg></summary><dl id="historyList"></dl></details>
+      </section>
     </div>
-
-    <script>
-        let maintenanceData = {
-            '2025-07': {
-                collected: 20000,
-                expensed: 27541,
-                balance: -7541,
-                corpusFund: -7541,
-                expenses: {
-                    watchman: 8000,
-                    waste: 500,
-                    electricity: 11304,
-                    cleaning: 1000,
-                    water: 2911,
-                    generator: 3826,
-                    misc: 0,
-                    softener: 0
-                },
-                comments: "-7541 is reduced from the corpus fund due to additional expense in the last month for water bill, cleaning materials and generator fuel"
-            },
-            '2025-08': {
-                collected: 40000,
-                expensed: 27187,
-                balance: 12813,
-                corpusFund: 5272,
-                expenses: {
-                    watchman: 8000,
-                    waste: 700,
-                    electricity: 10672,
-                    cleaning: 170,
-                    water: 1445,
-                    generator: 0,
-                    misc: 6200,
-                    softener: 0
-                },
-                comments: "-7541 is reduced from the corpus fund due to additional expense in the last month for water bill, cleaning materials and generator fuel\n\nMiscellaneous expense details - \n-2500 for Drainage block\n-1000 for Common Electricity meter replacement\n-2700 for Water testing"
-            },
-            '2025-09': {
-                collected: 40000,
-                expensed: 18846,
-                balance: 21154,
-                corpusFund: 26426,
-                expenses: {
-                    watchman: 8000,
-                    waste: 900,
-                    electricity: 4752,
-                    cleaning: 770,
-                    water: 1416,
-                    generator: 0,
-                    misc: 3008,
-                    softener: 0
-                },
-                comments: "Miscellaneous expense details-\n-955 - Old common electricity bill \n-2053 - Sump Cleaning"
-            },
-            '2025-10': {
-                collected: 25000,
-                expensed: 33670,
-                balance: -8670,
-                corpusFund: 17756,
-                expenses: {
-                    watchman: 8000,
-                    waste: 900,
-                    electricity: 6381,
-                    cleaning: 170,
-                    water: 1416,
-                    generator: 0,
-                    softener: 7950,
-                    misc: 8853
-                },
-                comments: "Miscellaneous-\n600 - Dasara Maamulu to Watchman\n400 - Dasara Maamulu to Waste Management\n5000 - Diwali Lunch\n400 - Diwali Lunch Disposables\n1000 - Diwali Flowers and Mango Leaves\n218 - Diwali Lights\n277 - Water Bottles\n958 - Old Common Electricity Bill \n\nSoftner Maintenace-\n950 - Softner Salt Delivery Charges\n7000 - Softner Salt 500 Kgs bought for next 5-6 months. "
-            },
-            '2025-11': {
-                collected: 25000,
-                expensed: 18965,
-                balance: 6035,
-                corpusFund: 23791,
-                expenses: {
-                    watchman: 8000,
-                    waste: 900,
-                    electricity: 5327,
-                    cleaning: 534,
-                    water: 1416,
-                    generator: 0,
-                    misc: 2788,
-                    softener: 0
-                },
-                comments: "958 - Old Common Electricity Bill\n1500 - Generator auto switch extra cable\n330 - Generator Neutral connection cable charges and switch for light in the area behind lift. "
-            },
-            '2025-12': {
-                collected: 25000,
-                expensed: 31746,
-                balance: -6746,
-                corpusFund: 17045,
-                expenses: {
-                    watchman: 8000,
-                    waste: 1000,
-                    electricity: 6590,
-                    cleaning: 420,
-                    water: 1416,
-                    generator: 3826,
-                    softener: 9994,
-                    misc: 500
-                },
-                comments: "Miscellaneous-\n500 - Waste Bin Cutting - Carpenter\n\nSoftner Maintenance-\n80 - Softner related material\n600 - Terrace Water softner Electricity connection - Electrician\n1814 - Water softner shifting additional material charges\n7500 - Water Softner Salt (500Kg) + transport charges\n"
-            },
-            '2026-01': {
-                collected: 25000,
-                expensed: 23934,
-                balance: 1066,
-                corpusFund: 18111,
-                expenses: {
-                    watchman: 8000,
-                    waste: 1000,
-                    electricity: 8818,
-                    cleaning: 200,
-                    water: 1416,
-                    generator: 0,
-                    misc: 4500,
-                    softener: 0
-                },
-                comments: "2000 - Door welding work\n500 - Pongal Flowers for apartment\n2000 - Advance for Watchman (Will be deducted next month in Salary)"
-            },
-            '2026-02': {
-                collected: 25000,
-                expensed: 16927,
-                balance: 8073,
-                corpusFund: 26184,
-                expenses: {
-                    watchman: 6000,
-                    waste: 1000,
-                    electricity: 8068,
-                    cleaning: 443,
-                    water: 1416,
-                    generator: 0,
-                    softener: 0,
-                    misc: 0
-                },
-                comments: "2000 reduced from Watchman Salary as advance is give last month"
-            },
-            '2026-03': {
-                collected: 25000,
-                expensed: 21355,
-                balance: 3645,
-                corpusFund: 29829,
-                expenses: {
-                    watchman: 8000,
-                    waste: 1000,
-                    electricity: 10739,
-                    cleaning: 200,
-                    water: 1416,
-                    generator: 0,
-                    softener: 0,
-                    misc: 0
-                },
-                comments: "No comments"
-            },
-            '2026-04': {
-                collected: 25000,
-                expensed: 45778,
-                balance: -20778,
-                corpusFund: 9051,
-                expenses: {
-                    watchman: 8000,
-                    waste: 1000,
-                    electricity: 15011,
-                    cleaning: 350,
-                    water: 1417,
-                    generator: 0,
-                    softener: 0,
-                    misc: 20000
-                },
-                comments: "Miscellaneous details-\n10,000 - Lift AMC\n1000 - CCTV Repair\n180 - First Plumber check via Urban Company\n1000 - Building Plumber Service\n2821 - Plumbing Material to Fix Air Block issue in West side\n5000 - Watchman Advance (To be deducted in May)"
-            },
-            '2026-05': {
-                collected: 30000,
-                expensed: 39576,
-                balance: -9576,
-                corpusFund: -525,
-                expenses: {
-                    watchman: 3000,
-                    waste: 1000,
-                    electricity: 17410,
-                    cleaning: 150,
-                    water: 1416,
-                    generator: 0,
-                    softener: 7800,
-                    misc: 8800
-                },
-                comments: "Softener Maintenance:\n7000 for 500KG Salt\n800 for Transport\n\nMiscellaneous:\n8800 - Water Tanker\n800 - Plumber work for disconnecting ground water and terrace water pump connection\n1000 - Sump cleaning"
-            },
-            '2026-06': {
-                collected: 55000,
-                expensed: 42786,
-                balance: 12214,
-                corpusFund: 11689,
-                expenses: {
-                    watchman: 8000,
-                    waste: 1000,
-                    electricity: 14627,
-                    cleaning: 699,
-                    water: 1416,
-                    generator: 4150,
-                    softener: 0,
-                    misc: 12894
-                },
-                comments: "Miscellaneous:\n3498 - Generate Maintenance and Engine Oil change\n9350 - Water Tanker\n\nCleaning material-\n393 - Phyenyl\n106 - Surface cleaner for lift\n200 - Broom sticks"
-            },
-            '2026-07': {
-                collected: 45000,
-                expensed: 24339,
-                balance: 20661,
-                corpusFund: 32350,
-                expenses: {
-                    watchman: 8000,
-                    waste: 1000,
-                    electricity: 13153,
-                    cleaning: 220,
-                    water: 1416,
-                    generator: 0,
-                    softener: 0,
-                    misc: 550
-                },
-                comments: "Cleaning Material -\n220 - Rat Poison and trap\n350 - Cleaning material\n550 - One water tanker on July 2nd\n\nAdditional corpus details\n10,000 Pending Expense to be paid -  Lift Annual maintenance remaining amount"
-            },
-            '2026-08': {
-                collected: 35000,
-                expensed: 35792,
-                balance: -792,
-                corpusFund: 31558,
-                expenses: {
-                    watchman: 8000,
-                    waste: 1200,
-                    electricity: 11516,
-                    cleaning: 669,
-                    water: 1417,
-                    generator: 5190,
-                    softener: 7500,
-                    misc: 300
-                },
-                comments: "Cleaning Material-\nMop - 181\nCleaning solution - 249\nLift Air fresher - 239\n\nMiscellaneous -\nPlumber to check Manjeera Sump Motor - 300\n\nSoftner Maintenance -\nSalt + Transport\n\nAdditional corpus details-\n10,000 Pending Expense to be paid -  Lift Annual maintenance remaining amount"
-            },
-            '2026-09': {
-                collected: 35000,
-                expensed: 22202,
-                balance: 12798,
-                corpusFund: 44356,
-                expenses: {
-                    watchman: 8000,
-                    waste: 1200,
-                    electricity: 10336,
-                    cleaning: 249,
-                    water: 1417,
-                    generator: 0,
-                    softener: 0,
-                    misc: 1000
-                },
-                comments: "Miscellanous-\n1000 - Ganesh festival flowers"
-            },
-            '2026-10': {
-                collected: 45000,
-                expensed: 64032,
-                balance: -19032,
-                corpusFund: 25324,
-                expenses: {
-                    watchman: 8000,
-                    waste: 1200,
-                    electricity: 10415,
-                    cleaning: 0,
-                    water: 1417,
-                    generator: 0,
-                    softener: 0,
-                    misc: 43000
-                },
-                comments: "Miscellaneous-\n2100 - Drainage block cleaning\n40,000 - Bike Parking Shed\n900 - Dasara Festival Flowers"
-            },
-            '2026-11': {
-                collected: 45000,
-                expensed: 25858,
-                balance: 19142,
-                corpusFund: 44466,
-                expenses: {
-                    watchman: 8000,
-                    waste: 1200,
-                    electricity: 12369,
-                    cleaning: 658,
-                    water: 1416,
-                    generator: 0,
-                    softener: 0,
-                    misc: 2215
-                },
-                comments: "Miscellaneous -\n154 - Electrician consultation to check apartment name lighting fault\n1633 - Water tank leak repair\n428 - CCTV position change post bike shed install\n\nCleaning Material-\nCleaning solution - 2 units\nMop Stick - 1 unit\n\nNote: In above corpus 10,000/- is the pending lift AMC we did not paid them yet. \n\n"
-            }
-        };
-
-        let currentMonth = '2026-11';
-        let chartRegistry = [];
-        let resizeTimer = null;
-
-        const expenseDefinitions = {
-            watchman: { label: 'Watchman Salary', color: '#ef4444' },
-            waste: { label: 'Waste Management', color: '#14b8a6' },
-            electricity: { label: 'Common Area Electricity', color: '#3b82f6' },
-            cleaning: { label: 'Cleaning Material', color: '#84cc16' },
-            water: { label: 'Manjeera Water Bill', color: '#f59e0b' },
-            generator: { label: 'Generator Fuel', color: '#a855f7' },
-            softener: { label: 'Softener Maintenance', color: '#f97316' },
-            misc: { label: 'Miscellaneous', color: '#64748b' }
-        };
-
-        function formatCurrency(value) {
-            return `₹${Number(value || 0).toLocaleString('en-IN')}`;
-        }
-
-        function formatMonth(monthKey) {
-            return new Date(`${monthKey}-01`).toLocaleDateString('en-US', {
-                month: 'long',
-                year: 'numeric'
-            });
-        }
-
-        function getSortedMonths() {
-            return Object.keys(maintenanceData).sort();
-        }
-
-        function getExpenseEntries(expenses) {
-            return Object.entries(expenses)
-                .map(([key, amount]) => ({
-                    key,
-                    amount,
-                    label: expenseDefinitions[key]?.label || key,
-                    color: expenseDefinitions[key]?.color || '#0ea5a4'
-                }))
-                .filter((item) => item.amount > 0)
-                .sort((a, b) => b.amount - a.amount);
-        }
-
-        function animateValue(role, end, duration = 850) {
-            const targets = Array.from(document.querySelectorAll(`[data-role="${role}"]`));
-            const startTime = performance.now();
-            const startValue = 0;
-
-            function frame(now) {
-                const progress = Math.min((now - startTime) / duration, 1);
-                const eased = 1 - Math.pow(1 - progress, 4);
-                const current = Math.round(startValue + (end - startValue) * eased);
-                targets.forEach((element) => {
-                    element.textContent = formatCurrency(current);
-                });
-
-                if (progress < 1) {
-                    requestAnimationFrame(frame);
-                } else {
-                    targets.forEach((element) => {
-                        element.textContent = formatCurrency(end);
-                    });
-                }
-            }
-
-            requestAnimationFrame(frame);
-        }
-
-        function updateMonthControls() {
-            const monthSelect = document.getElementById('monthSelect');
-            const monthChipRow = document.getElementById('monthChipRow');
-            const months = getSortedMonths();
-
-            monthSelect.innerHTML = months.map((month) => `
-                <option value="${month}">${formatMonth(month)}</option>
-            `).join('');
-            monthSelect.value = currentMonth;
-
-            const recentMonths = months.slice(-5).reverse();
-            monthChipRow.innerHTML = recentMonths.map((month) => `
-                <button class="month-chip pressable ${month === currentMonth ? 'is-active' : ''}" data-month="${month}">
-                    ${new Date(`${month}-01`).toLocaleDateString('en-US', { month: 'short', year: '2-digit' })}
-                </button>
-            `).join('');
-
-            document.getElementById('toolbarMonthLabel').textContent = formatMonth(currentMonth);
-        }
-
-        function updateHero(data, expenseEntries) {
-            const largestExpense = expenseEntries[0];
-            const spendRatio = data.collected > 0 ? Math.round((data.expensed / data.collected) * 100) : 0;
-            const corpusPositive = data.corpusFund >= 0;
-
-            document.getElementById('heroMonthLabel').textContent = formatMonth(currentMonth);
-            document.getElementById('heroLargestExpense').textContent = largestExpense
-                ? `${largestExpense.label} · ${formatCurrency(largestExpense.amount)}`
-                : 'No active expenses';
-            document.getElementById('heroCorpusTrend').textContent = corpusPositive
-                ? `Standing at ${formatCurrency(data.corpusFund)}`
-                : `Overrun by ${formatCurrency(Math.abs(data.corpusFund))}`;
-            document.getElementById('heroSpendRatio').textContent = `${spendRatio}% of collections used`;
-
-            const statusPill = document.getElementById('statusPill');
-            statusPill.textContent = corpusPositive ? 'Corpus fund healthy' : 'Corpus fund under pressure';
-            statusPill.className = `status-pill ${corpusPositive ? 'good' : 'alert'}`;
-        }
-
-        function updateSummaryCards(data, expenseEntries) {
-            animateValue('collectedAmount', data.collected);
-            animateValue('expensedAmount', data.expensed);
-            animateValue('balanceAmount', data.corpusFund);
-
-            const balanceCards = [document.getElementById('balanceCardDesktop'), document.getElementById('balanceCardMobile')];
-            balanceCards.forEach((card) => {
-                if (!card) return;
-                card.classList.toggle('negative', data.corpusFund < 0);
-            });
-
-            const largestExpense = expenseEntries[0];
-            const savings = data.collected - data.expensed;
-
-            document.getElementById('collectedMeta').textContent = `${formatMonth(currentMonth)} collections received from residents.`;
-            document.getElementById('expensedMeta').textContent = `${expenseEntries.length} active expense bucket${expenseEntries.length === 1 ? '' : 's'} in this month.`;
-
-            const balanceText = data.corpusFund >= 0
-                ? `${formatCurrency(data.corpusFund)} remains in corpus after expenses.`
-                : `${formatCurrency(Math.abs(data.corpusFund))} was drawn from corpus this month.`;
-            document.getElementById('balanceMetaDesktop').textContent = balanceText;
-            document.getElementById('balanceMetaMobile').textContent = balanceText;
-
-            document.getElementById('insightLargest').textContent = largestExpense
-                ? `${largestExpense.label} at ${formatCurrency(largestExpense.amount)}`
-                : 'No active expenses this month.';
-            document.getElementById('insightBalance').textContent = savings >= 0
-                ? `${formatCurrency(savings)} stayed after monthly spending.`
-                : `${formatCurrency(Math.abs(savings))} beyond collected maintenance.`;
-        }
-
-        function renderExpenses(expenseEntries, totalExpense) {
-            const desktopGrid = document.getElementById('expenseGrid');
-            const mobileList = document.getElementById('mobileExpenseList');
-
-            const expenseMarkup = expenseEntries.length
-                ? expenseEntries.map((item, index) => {
-                    const percent = totalExpense > 0 ? ((item.amount / totalExpense) * 100).toFixed(1) : '0.0';
-                    return `
-                        <article
-                            class="expense-item pressable slide-in"
-                            style="--item-color:${item.color}; animation-delay:${index * 70}ms;"
-                            tabindex="0"
-                        >
-                            <div class="expense-top">
-                                <div class="expense-label">${item.label}</div>
-                                <div class="expense-amount">${formatCurrency(item.amount)}</div>
-                            </div>
-                            <div class="expense-meta">${percent}% of total monthly spend</div>
-                        </article>
-                    `;
-                }).join('')
-                : `<article class="expense-item" style="--item-color:#94a3b8;"><div class="expense-label">No recorded expenses for this month.</div></article>`;
-
-            const mobileMarkup = expenseEntries.length
-                ? expenseEntries.map((item, index) => {
-                    const percent = totalExpense > 0 ? ((item.amount / totalExpense) * 100).toFixed(1) : '0.0';
-                    return `
-                        <article
-                            class="mobile-expense-row pressable slide-in"
-                            style="--item-color:${item.color}; animation-delay:${index * 70}ms;"
-                            tabindex="0"
-                        >
-                            <div class="expense-top">
-                                <div class="expense-label">${item.label}</div>
-                                <div class="expense-amount">${formatCurrency(item.amount)}</div>
-                            </div>
-                            <div class="expense-meta">${percent}% of monthly spend</div>
-                        </article>
-                    `;
-                }).join('')
-                : `<article class="mobile-expense-row" style="--item-color:#94a3b8;"><div class="expense-label">No recorded expenses for this month.</div></article>`;
-
-            desktopGrid.innerHTML = expenseMarkup;
-            mobileList.innerHTML = mobileMarkup;
-            document.getElementById('expenseSectionMeta').textContent = `${expenseEntries.length} active expense bucket${expenseEntries.length === 1 ? '' : 's'} contributing to ${formatCurrency(totalExpense)} total spend.`;
-            document.getElementById('mobileExpenseMeta').textContent = `${expenseEntries.length} active expense row${expenseEntries.length === 1 ? '' : 's'} for ${formatMonth(currentMonth)}.`;
-        }
-
-        function renderComments(comments) {
-            const text = comments || 'No comments';
-            document.getElementById('commentsText').textContent = text;
-            document.getElementById('mobileCommentsText').textContent = text;
-        }
-
-        function destroyCharts() {
-            chartRegistry.forEach((chart) => {
-                try {
-                    chart.destroy();
-                } catch (error) {
-                    console.log('Chart destroy error:', error);
-                }
-            });
-            chartRegistry = [];
-        }
-
-        function getCommonChartOptions() {
-            return {
-                responsive: true,
-                maintainAspectRatio: false,
-                animation: {
-                    animateRotate: true,
-                    animateScale: true,
-                    duration: 1100
-                },
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            padding: 16,
-                            usePointStyle: true,
-                            boxWidth: 10,
-                            font: {
-                                family: 'Plus Jakarta Sans',
-                                size: 11,
-                                weight: '700'
-                            }
-                        }
-                    },
-                    tooltip: {
-                        backgroundColor: 'rgba(15, 23, 42, 0.96)',
-                        padding: 12,
-                        cornerRadius: 12,
-                        titleFont: {
-                            family: 'Plus Jakarta Sans',
-                            size: 14,
-                            weight: '700'
-                        },
-                        bodyFont: {
-                            family: 'Plus Jakarta Sans',
-                            size: 12
-                        },
-                        callbacks: {
-                            label(context) {
-                                const value = context.parsed || 0;
-                                const total = context.dataset.data.reduce((sum, item) => sum + item, 0);
-                                const percent = total ? ((value / total) * 100).toFixed(1) : '0.0';
-                                return `${context.label}: ${formatCurrency(value)} (${percent}%)`;
-                            }
-                        }
-                    }
-                }
-            };
-        }
-
-        function createChart(canvasId, type, labels, data, colors) {
-            const canvas = document.getElementById(canvasId);
-            if (!canvas) {
-                return null;
-            }
-
-            const chart = new Chart(canvas, {
-                type,
-                data: {
-                    labels,
-                    datasets: [{
-                        data,
-                        backgroundColor: colors,
-                        borderColor: '#ffffff',
-                        borderWidth: 3,
-                        hoverOffset: 10
-                    }]
-                },
-                options: getCommonChartOptions()
-            });
-
-            chartRegistry.push(chart);
-            return chart;
-        }
-
-        function renderCharts(data, expenseEntries) {
-            if (typeof Chart === 'undefined') {
-                setTimeout(() => renderCharts(data, expenseEntries), 200);
-                return;
-            }
-
-            destroyCharts();
-
-            const expenseLabels = expenseEntries.length
-                ? expenseEntries.map((item) => item.label)
-                : ['No Expenses'];
-            const expenseData = expenseEntries.length
-                ? expenseEntries.map((item) => item.amount)
-                : [1];
-            const expenseColors = expenseEntries.length
-                ? expenseEntries.map((item) => item.color)
-                : ['#cbd5e1'];
-
-            const fundLabels = data.corpusFund >= 0
-                ? ['Expensed', 'Corpus Fund']
-                : ['Expensed', 'Corpus Used'];
-            const fundData = [data.expensed, Math.abs(data.corpusFund)];
-            const fundColors = data.corpusFund >= 0 ? ['#f97316', '#2563eb'] : ['#f97316', '#dc2626'];
-
-            createChart('expenseChartDesktop', 'doughnut', expenseLabels, expenseData, expenseColors);
-            createChart('fundChartDesktop', 'pie', fundLabels, fundData, fundColors);
-            createChart('expenseChartMobile', 'doughnut', expenseLabels, expenseData, expenseColors);
-            createChart('fundChartMobile', 'pie', fundLabels, fundData, fundColors);
-        }
-
-        function updateDisplay() {
-            const data = maintenanceData[currentMonth];
-            if (!data) {
-                return;
-            }
-
-            const expenseEntries = getExpenseEntries(data.expenses);
-            updateMonthControls();
-            updateHero(data, expenseEntries);
-            updateSummaryCards(data, expenseEntries);
-            renderExpenses(expenseEntries, data.expensed);
-            renderComments(data.comments);
-            renderCharts(data, expenseEntries);
-        }
-
-        function changeMonth(month) {
-            if (!maintenanceData[month]) {
-                return;
-            }
-
-            currentMonth = month;
-            updateDisplay();
-        }
-
-        function stepMonth(direction) {
-            const months = getSortedMonths();
-            const currentIndex = months.indexOf(currentMonth);
-            const nextIndex = Math.min(Math.max(currentIndex + direction, 0), months.length - 1);
-            changeMonth(months[nextIndex]);
-        }
-
-        function normalizeMaintenancePayload(parsedData) {
-            if (!parsedData || typeof parsedData !== 'object') {
-                return null;
-            }
-
-            if (parsedData.maintenanceData && typeof parsedData.maintenanceData === 'object') {
-                return parsedData.maintenanceData;
-            }
-
-            return parsedData;
-        }
-
-        function mergeMaintenanceData(sourceData) {
-            const normalizedData = normalizeMaintenancePayload(sourceData);
-            if (!normalizedData) {
-                return false;
-            }
-
-            Object.keys(normalizedData).forEach((month) => {
-                if (normalizedData[month] && normalizedData[month].expenses && typeof normalizedData[month].expenses.softener === 'undefined') {
-                    normalizedData[month].expenses.softener = 0;
-                }
-                maintenanceData[month] = normalizedData[month];
-            });
-
-            return true;
-        }
-
-        function loadDataFromStorage() {
-            try {
-                const savedData = localStorage.getItem('rainbowHomesData');
-                if (!savedData) {
-                    return false;
-                }
-
-                const parsedData = JSON.parse(savedData);
-                return mergeMaintenanceData(parsedData);
-            } catch (error) {
-                console.error('Error loading local data:', error);
-                return false;
-            }
-        }
-
-        async function loadDataFromJsonFile() {
-            const candidateFiles = [
-                'rainbow_homes_data_2026-05-21.json',
-                'rainbow_homes_data_2026-05-07.json',
-                'rainbow_homes_data_2026-04-27.json',
-                'rainbow_homes_data.json'
-            ];
-
-            for (const fileName of candidateFiles) {
-                try {
-                    const response = await fetch(fileName, { cache: 'no-store' });
-                    if (!response.ok) {
-                        continue;
-                    }
-
-                    const parsedData = await response.json();
-                    if (mergeMaintenanceData(parsedData)) {
-                        return true;
-                    }
-                } catch (error) {
-                    // Ignore fetch failures when opened directly from the filesystem.
-                }
-            }
-
-            return false;
-        }
-
-        function bindEvents() {
-            document.getElementById('monthSelect').addEventListener('change', (event) => {
-                changeMonth(event.target.value);
-            });
-
-            document.getElementById('prevMonthBtn').addEventListener('click', () => stepMonth(-1));
-            document.getElementById('nextMonthBtn').addEventListener('click', () => stepMonth(1));
-
-            document.getElementById('monthChipRow').addEventListener('click', (event) => {
-                const chip = event.target.closest('[data-month]');
-                if (!chip) {
-                    return;
-                }
-                changeMonth(chip.dataset.month);
-            });
-
-            document.querySelectorAll('.section-nav a').forEach((link) => {
-                link.addEventListener('click', () => {
-                    document.querySelectorAll('.section-nav a').forEach((item) => item.classList.remove('is-active'));
-                    link.classList.add('is-active');
-                });
-            });
-
-            window.addEventListener('resize', () => {
-                clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(() => {
-                    updateDisplay();
-                }, 180);
-            });
-        }
-
-        async function initializeApp() {
-            loadDataFromStorage();
-            await loadDataFromJsonFile();
-            bindEvents();
-            if (!maintenanceData[currentMonth]) {
-                currentMonth = getSortedMonths().slice(-1)[0];
-            }
-            updateDisplay();
-
-            setInterval(async () => {
-                const previous = JSON.stringify(maintenanceData);
-                loadDataFromStorage();
-                await loadDataFromJsonFile();
-                const next = JSON.stringify(maintenanceData);
-                if (previous !== next) {
-                    if (!maintenanceData[currentMonth]) {
-                        currentMonth = getSortedMonths().slice(-1)[0];
-                    }
-                    updateDisplay();
-                }
-            }, 2000);
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initializeApp);
-        } else {
-            initializeApp();
-        }
-    </script>
+    <section id="notes" class="panel notes" aria-labelledby="notesTitle">
+      <div><p class="kicker"><span class="number">04</span> From the association</p><h2 id="notesTitle">Statement notes</h2><p class="subtitle" id="notesDate"></p></div>
+      <div class="note-text" id="notesText"></div>
+    </section>
+    <footer><span><b>Rainbow Homes</b> <span class="footer-divider">/</span> Association accounts</span><span>All amounts in Indian rupees (₹)</span></footer>
+  </main>
+  
+  <div id="notice" role="status" aria-live="polite"></div>
+  <span id="announce" class="sr-only" role="status"></span>
+  <noscript>Please enable JavaScript to view the monthly statements.</noscript>
+  <script type="application/json" id="ledger-data">{"2025-07":{"collected":20000,"expensed":27541,"balance":-7541,"corpusFund":-7541,"expenses":{"watchman":8000,"waste":500,"electricity":11304,"cleaning":1000,"water":2911,"generator":3826,"softener":0,"misc":0},"comments":"-7541 is reduced from the corpus fund due to additional expense in the last month for water bill, cleaning materials and generator fuel"},"2025-08":{"collected":40000,"expensed":27187,"balance":12813,"corpusFund":5272,"expenses":{"watchman":8000,"waste":700,"electricity":10672,"cleaning":170,"water":1445,"generator":0,"softener":0,"misc":6200},"comments":"-7541 is reduced from the corpus fund due to additional expense in the last month for water bill, cleaning materials and generator fuel\n\nMiscellaneous expense details - \n-2500 for Drainage block\n-1000 for Common Electricity meter replacement\n-2700 for Water testing"},"2025-09":{"collected":40000,"expensed":18846,"balance":21154,"corpusFund":26426,"expenses":{"watchman":8000,"waste":900,"electricity":4752,"cleaning":770,"water":1416,"generator":0,"softener":0,"misc":3008},"comments":"Miscellaneous expense details-\n-955 - Old common electricity bill \n-2053 - Sump Cleaning"},"2025-10":{"collected":25000,"expensed":33670,"balance":-8670,"corpusFund":17756,"expenses":{"watchman":8000,"waste":900,"electricity":6381,"cleaning":170,"water":1416,"generator":0,"softener":7950,"misc":8853},"comments":"Miscellaneous-\n600 - Dasara Maamulu to Watchman\n400 - Dasara Maamulu to Waste Management\n5000 - Diwali Lunch\n400 - Diwali Lunch Disposables\n1000 - Diwali Flowers and Mango Leaves\n218 - Diwali Lights\n277 - Water Bottles\n958 - Old Common Electricity Bill \n\nSoftner Maintenace-\n950 - Softner Salt Delivery Charges\n7000 - Softner Salt 500 Kgs bought for next 5-6 months. "},"2025-11":{"collected":25000,"expensed":18965,"balance":6035,"corpusFund":23791,"expenses":{"watchman":8000,"waste":900,"electricity":5327,"cleaning":534,"water":1416,"generator":0,"softener":0,"misc":2788},"comments":"958 - Old Common Electricity Bill\n1500 - Generator auto switch extra cable\n330 - Generator Neutral connection cable charges and switch for light in the area behind lift. "},"2025-12":{"collected":25000,"expensed":31746,"balance":-6746,"corpusFund":17045,"expenses":{"watchman":8000,"waste":1000,"electricity":6590,"cleaning":420,"water":1416,"generator":3826,"softener":9994,"misc":500},"comments":"Miscellaneous-\n500 - Waste Bin Cutting - Carpenter\n\nSoftner Maintenance-\n80 - Softner related material\n600 - Terrace Water softner Electricity connection - Electrician\n1814 - Water softner shifting additional material charges\n7500 - Water Softner Salt (500Kg) + transport charges\n"},"2026-01":{"collected":25000,"expensed":23934,"balance":1066,"corpusFund":18111,"expenses":{"watchman":8000,"waste":1000,"electricity":8818,"cleaning":200,"water":1416,"generator":0,"softener":0,"misc":4500},"comments":"2000 - Door welding work\n500 - Pongal Flowers for apartment\n2000 - Advance for Watchman (Will be deducted next month in Salary)"},"2026-02":{"collected":25000,"expensed":16927,"balance":8073,"corpusFund":26184,"expenses":{"watchman":6000,"waste":1000,"electricity":8068,"cleaning":443,"water":1416,"generator":0,"softener":0,"misc":0},"comments":"2000 reduced from Watchman Salary as advance is give last month"},"2026-03":{"collected":25000,"expensed":21355,"balance":3645,"corpusFund":29829,"expenses":{"watchman":8000,"waste":1000,"electricity":10739,"cleaning":200,"water":1416,"generator":0,"softener":0,"misc":0},"comments":"No comments"},"2026-04":{"collected":25000,"expensed":45778,"balance":-20778,"corpusFund":9051,"expenses":{"watchman":8000,"waste":1000,"electricity":15011,"cleaning":350,"water":1417,"generator":0,"softener":0,"misc":20000},"comments":"Miscellaneous details-\n10,000 - Lift AMC\n1000 - CCTV Repair\n180 - First Plumber check via Urban Company\n1000 - Building Plumber Service\n2821 - Plumbing Material to Fix Air Block issue in West side\n5000 - Watchman Advance (To be deducted in May)"},"2026-05":{"collected":30000,"expensed":39576,"balance":-9576,"corpusFund":-525,"expenses":{"watchman":3000,"waste":1000,"electricity":17410,"cleaning":150,"water":1416,"generator":0,"softener":7800,"misc":8800},"comments":"Softener Maintenance:\n7000 for 500KG Salt\n800 for Transport\n\nMiscellaneous:\n8800 - Water Tanker\n800 - Plumber work for disconnecting ground water and terrace water pump connection\n1000 - Sump cleaning"},"2026-06":{"collected":55000,"expensed":42786,"balance":12214,"corpusFund":11689,"expenses":{"watchman":8000,"waste":1000,"electricity":14627,"cleaning":699,"water":1416,"generator":4150,"softener":0,"misc":12894},"comments":"Miscellaneous:\n3498 - Generate Maintenance and Engine Oil change\n9350 - Water Tanker\n\nCleaning material-\n393 - Phyenyl\n106 - Surface cleaner for lift\n200 - Broom sticks"},"2026-07":{"collected":45000,"expensed":24339,"balance":20661,"corpusFund":32350,"expenses":{"watchman":8000,"waste":1000,"electricity":13153,"cleaning":220,"water":1416,"generator":0,"softener":0,"misc":550},"comments":"Cleaning Material -\n220 - Rat Poison and trap\n350 - Cleaning material\n550 - One water tanker on July 2nd\n\nAdditional corpus details\n10,000 Pending Expense to be paid -  Lift Annual maintenance remaining amount"},"2026-08":{"collected":35000,"expensed":35792,"balance":-792,"corpusFund":31558,"expenses":{"watchman":8000,"waste":1200,"electricity":11516,"cleaning":669,"water":1417,"generator":5190,"softener":7500,"misc":300},"comments":"Cleaning Material-\nMop - 181\nCleaning solution - 249\nLift Air fresher - 239\n\nMiscellaneous -\nPlumber to check Manjeera Sump Motor - 300\n\nSoftner Maintenance -\nSalt + Transport\n\nAdditional corpus details-\n10,000 Pending Expense to be paid -  Lift Annual maintenance remaining amount"},"2026-09":{"collected":35000,"expensed":22202,"balance":12798,"corpusFund":44356,"expenses":{"watchman":8000,"waste":1200,"electricity":10336,"cleaning":249,"water":1417,"generator":0,"softener":0,"misc":1000},"comments":"Miscellanous-\n1000 - Ganesh festival flowers"},"2026-10":{"collected":45000,"expensed":64032,"balance":-19032,"corpusFund":25324,"expenses":{"watchman":8000,"waste":1200,"electricity":10415,"cleaning":0,"water":1417,"generator":0,"softener":0,"misc":43000},"comments":"Miscellaneous-\n2100 - Drainage block cleaning\n40,000 - Bike Parking Shed\n900 - Dasara Festival Flowers"},"2026-11":{"collected":45000,"expensed":25858,"balance":19142,"corpusFund":44466,"expenses":{"watchman":8000,"waste":1200,"electricity":12369,"cleaning":658,"water":1416,"generator":0,"softener":0,"misc":2215},"comments":"Miscellaneous -\n154 - Electrician consultation to check apartment name lighting fault\n1633 - Water tank leak repair\n428 - CCTV position change post bike shed install\n\nCleaning Material-\nCleaning solution - 2 units\nMop Stick - 1 unit\n\nNote: In above corpus 10,000/- is the pending lift AMC we did not paid them yet. \n\n"}}</script>
+  <script>'use strict';
+const ledger = (() => {
+  const $ = id => document.getElementById(id);
+  const text = (id, value) => { $(id).textContent = value; };
+  const el = (tag, content, cls) => {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const categories = new Map([
+    ['electricity',['Common area electricity','#31634e']], ['watchman',['Watchman salary','#849777']],
+    ['misc',['Miscellaneous','#b07c4e']], ['water',['Manjeera water bill','#678a95']],
+    ['waste',['Waste management','#b3a16c']], ['cleaning',['Cleaning materials','#997f8c']],
+    ['generator',['Generator fuel','#837256']], ['softener',['Softener maintenance','#69839a']]
+  ]);
+  const category = key => categories.get(key) || [key,'#64776b'];
+  const keyName = 'rainbowHomesLedger2026.v1', legacyKey = 'rainbowHomesData';
+  const frozen = document.documentElement.dataset.source === 'snapshot';
+  const money = n => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:2}).format(n);
+  const month = (m, short=false) => new Intl.DateTimeFormat('en-IN',{month:short?'short':'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T12:00:00Z'));
+  const monthKey = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
+  const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  function cents(v) {
+    if (!['number','string'].includes(typeof v) || !/^\d+(?:\.\d{1,2})?$/.test(String(v)) || !Number.isSafeInteger(Math.round(Number(v)*100))) {
+      throw new Error('Amounts must be non-negative rupee values with at most two decimal places.');
+    }
+    return Math.round(Number(v)*100);
+  }
+  // The expense lines are authoritative; compute in paise to avoid rounding drift.
+  function normalize(payload) {
+    const source = payload?.maintenanceData ?? payload;
+    if (!object(source) || !Object.keys(source).length) throw new Error('No monthly statements found.');
+    let running = 0;
+    return Object.fromEntries(Object.keys(source).sort().map(key => {
+      const r = source[key];
+      if (!monthKey.test(key) || !object(r) || !object(r.expenses) || (r.comments != null && typeof r.comments !== 'string')) throw new Error('Invalid month, notes or expense list: '+key);
+      const collected = cents(r.collected);
+      let total = 0;
+      const expenses = Object.fromEntries(Object.entries(r.expenses).map(([name,value]) => {
+        const n = cents(value); total += n;
+        return [name,n/100];
+      }));
+      const balance = collected-total;
+      running += balance;
+      if (![total,balance,running].every(Number.isSafeInteger)) throw new Error('The ledger total is too large.');
+      return [key,{ collected:collected/100, expensed:total/100, balance:balance/100, corpusFund:running/100, expenses, comments:r.comments ?? '' }];
+    }));
+  }
+  const seed = normalize(JSON.parse($('ledger-data').textContent));
+  let rows = seed, keys = Object.keys(rows), selected = keys.at(-1), revision = null, noticeTimer;
+  function notify(message, persistent=false) {
+    clearTimeout(noticeTimer);
+    text('notice',message);
+    if (!persistent) noticeTimer = setTimeout(()=>text('notice',''),4800);
+  }
+  function readStored() {
+    if (frozen) return seed;
+    const raw = localStorage.getItem(keyName);
+    if (raw !== null) {
+      const records = normalize(JSON.parse(raw)); revision = raw; return records;
+    }
+    revision = null;
+    const legacy = localStorage.getItem(legacyKey);
+    return legacy ? normalize({...seed,...normalize(JSON.parse(legacy))}) : seed;
+  }
+  function plot(history) {
+    const plotNode = $('trendPlot');
+    const values = history.map(k=>rows[k].corpusFund);
+    const low=Math.min(0,...values), high=Math.max(0,...values);
+    const points=values.map((v,i)=>[values.length===1?150:5+290*i/(values.length-1),high===low?50:9+80*(high-v)/(high-low)]);
+    const line=points.map(([x,y])=>`${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+    const first=points[0],last=points.at(-1);
+    // Interpolate only finite numeric coordinates; user text never enters SVG markup.
+    plotNode.innerHTML=`<svg aria-hidden="true" viewBox="0 0 300 100" preserveAspectRatio="none">
+      <defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#7c9f79" stop-opacity=".36"/><stop offset="1" stop-color="#7c9f79" stop-opacity=".02"/></linearGradient></defs>
+      <path d="M0 10H300M0 50H300M0 90H300" fill="none" stroke="#d7ddcf" stroke-dasharray="3 4"/>
+      <polygon points="${first[0]},98 ${line} ${last[0]},98" fill="url(#wash)"/>
+      <polyline class="trend-line" points="${line}" pathLength="1" fill="none" stroke="#3a6a53" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===points.length-1?3.7:2.4}" fill="${i===points.length-1?'#315a47':'#fffef9'}" stroke="#3a6a53" stroke-width="1.5"/>`).join('')}
+    </svg>`;
+    const labels=el('div',undefined,'chart-labels'); labels.setAttribute('aria-hidden','true');
+    labels.append(el('span',month(history[0],true)));
+    if(history.length>1) labels.append(el('span',month(history.at(-1),true)));
+    plotNode.append(labels);
+    $('historyList').replaceChildren(...history.map(k=>{
+      const row=el('div'); row.append(el('dt',month(k)),el('dd',money(rows[k].corpusFund))); return row;
+    }));
+  }
+  function render() {
+    const data=rows[selected], index=keys.indexOf(selected);
+    const entries=Object.entries(data.expenses).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]);
+    text('heroDate',month(selected)); text('statementNo','Statement / '+String(index+1).padStart(3,'0'));
+    $('period').replaceChildren(...keys.slice().reverse().map(k=>new Option(month(k),k,false,k===selected)));
+    $('prev').disabled=index===0; $('next').disabled=index===keys.length-1;
+    text('collected',money(data.collected)); text('expensed',money(data.expensed)); text('corpus',money(data.corpusFund));
+    text('spendRatio',data.collected ? `${(100*data.expensed/data.collected).toLocaleString('en-IN',{maximumFractionDigits:1})}% of collections` : 'No collections this month');
+    text('net',data.balance===0?'No change this month':`${money(Math.abs(data.balance))} ${data.balance>0?'added':'drawn'} this month`);
+    const stops=[]; let sum=0;
+    $('expenseList').replaceChildren(...entries.map(([key,n])=>{
+      const [name,color]=category(key), share=100*n/data.expensed, start=sum;
+      sum+=share; stops.push(`${color} ${start}% ${sum}%`);
+      const row=el('li'),dot=el('i',undefined,'dot'),cost=el('b',money(n));
+      dot.style.backgroundColor=color; cost.append(el('small',share.toFixed(1)+'%'));
+      row.append(dot,el('span',name,'cost-name'),cost); return row;
+    }));
+    if (!entries.length) $('expenseList').append(el('li','No expenses recorded.','empty'));
+    $('ring').style.background=stops.length>1?`conic-gradient(${stops.join(',')})`:entries.length?category(entries[0][0])[1]:'#e1e6da';
+    text('count',entries.length); text('historyValue',money(data.corpusFund)); plot(keys.slice(Math.max(0,index-5),index+1));
+    text('notesDate',month(selected)); text('notesText',!data.comments.trim() || /^no comments[.!]?$/i.test(data.comments.trim())?'No notes were recorded for this statement.':data.comments.trim());
+    text('announce',`${month(selected)} statement. Collected ${money(data.collected)}, expenses ${money(data.expensed)}, corpus ${money(data.corpusFund)}.`);
+  }
+  function replace(next, choice) {
+    rows=next; keys=Object.keys(next).sort(); selected=Object.hasOwn(rows,choice)?choice:keys.at(-1); render();
+  }
+  function choose(key) { if (Object.hasOwn(rows,key)) { selected=key; render(); } }
+  $('prev').onclick=()=>choose(keys[keys.indexOf(selected)-1]);
+  $('next').onclick=()=>choose(keys[keys.indexOf(selected)+1]);
+  $('period').onchange=e=>choose(e.target.value);
+  const links=[...document.querySelectorAll('.navigation a')];
+  let queued=false;
+  function updateNav() {
+    const atEnd=window.scrollY>0 && window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4;
+    const active=atEnd?links.at(-1):links.slice().reverse().find(a=>$(a.hash.slice(1)).getBoundingClientRect().top<=Math.min(220,innerHeight*.35)) || links[0];
+    links.forEach(a=>a===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current')); queued=false;
+  }
+  window.addEventListener('scroll',()=>{ if(!queued){queued=true;requestAnimationFrame(updateNav);} },{passive:true});
+  try { replace(readStored()); }
+  catch { replace(seed); notify('Showing the included statements; browser saves could not be loaded.'); }
+  updateNav();
+  if (!frozen) window.addEventListener('storage',e=>{
+    if (e.key!==null && e.key!==keyName && e.key!==legacyKey) return;
+    try { const latest=selected===keys.at(-1); replace(readStored(),latest?null:selected); }
+    catch { notify('Could not read the updated ledger in this browser.'); }
+  });
+  return { $,text,el,categories,category,month,monthKey,money,normalize,notify,replace,keyName,
+    get rows(){return rows;},get keys(){return keys;},get selected(){return selected;},
+    get revision(){return revision;}, set revision(value){revision=value;}
+  };
+})();
+</script>
+  
 </body>
 </html>
